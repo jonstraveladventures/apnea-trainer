@@ -16,7 +16,9 @@ placed exactly one second apart, so "five" plays as the timer shows 5 and
 
 Writes public/voice/*.mp3, public/voice/index.json (read by the service
 worker) and src/audio/voiceManifest.json (bundled into the app), which also
-gives each recording's length in seconds.
+gives each recording's length in seconds. It also sets the offline cache's
+version in public/service-worker.js from the recordings, so a change of sound
+reaches browsers that saved the old files.
 """
 
 import argparse
@@ -239,6 +241,15 @@ def main():
     text = json.dumps(manifest, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
     index_path.write_text(text)
     APP_MANIFEST.write_text(text)
+
+    # Name the offline cache after the recordings, so browsers holding older
+    # copies of these files (same names, new sound) fetch them again.
+    digest = hashlib.sha1()
+    for name in sorted({*manifest["sentences"].values(), COUNTDOWN_FILE}):
+        digest.update(name.encode() + (VOICE_DIR / name).read_bytes())
+    sw = ROOT / "public" / "service-worker.js"
+    sw.write_text(re.sub(r"const VOICE_VERSION = '[^']*';",
+                         f"const VOICE_VERSION = '{digest.hexdigest()[:10]}';", sw.read_text(), count=1))
 
     total = sum(f.stat().st_size for f in VOICE_DIR.iterdir())
     print(f"{len(sentences)} sentences and the countdown in {VOICE_DIR.relative_to(ROOT)} "

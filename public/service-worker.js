@@ -3,7 +3,10 @@
 // loaded chunks for each window) and every voice recording listed in
 // voice/index.json, so every part of the app works offline after the first
 // visit, not only the parts that were opened while online.
-const CACHE_NAME = 'apnea-trainer-v4';
+// VOICE_VERSION is rewritten by scripts/make_voice.py whenever the recordings
+// change, so a browser with older recordings cached fetches the new ones.
+const VOICE_VERSION = '7a3aeb0d66';
+const CACHE_NAME = `apnea-trainer-v4-${VOICE_VERSION}`;
 
 const SHELL_URLS = [
   '.',
