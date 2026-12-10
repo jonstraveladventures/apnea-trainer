@@ -51,6 +51,7 @@ A comprehensive desktop application for freediving and breath-hold training, bui
 ### 📊 Smart Session Management
 - **Dynamic 7-Day Plan**: Automatically updates daily to show the next 7 days of your ongoing training program
 - **Session Completion Tracking**: Mark sessions as completed and track your progress
+- **Time to First Contraction**: During any hold, tap "First contraction" to log when contractions start. On holds meant to stop there (Gentle Re-entry, Comfortable CO₂) the same button ends the hold. The times appear in the session summary, on the day's card, in the CSV export and beside heart rate in the strap's log
 - **Personalized Parameters**: All sessions automatically adjust based on your current max breath-hold time
 - **Session Type Selection**: Choose any session type directly from the timer interface
 - **Real-time Guidance**: Step-by-step instructions for each phase of your training

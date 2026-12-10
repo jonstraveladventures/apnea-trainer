@@ -9,7 +9,8 @@ import {
   SessionTemplates,
   SessionSummary,
   ExerciseInstruction,
-  CustomSessions
+  CustomSessions,
+  ContractionMark
 } from '../types';
 
 // Initial timer state
@@ -31,6 +32,7 @@ export const initialTimerState: TimerState = {
   stretchConfirmed: false,
   maxHoldCompleted: false,
   currentMaxHoldPhase: 0,
+  contractions: [],
 
   // UI state
   showInstructions: false,
@@ -71,6 +73,7 @@ export const TIMER_ACTIONS = {
   SET_STRETCH_CONFIRMED: 'SET_STRETCH_CONFIRMED',
   SET_MAX_HOLD_COMPLETED: 'SET_MAX_HOLD_COMPLETED',
   SET_CURRENT_MAX_HOLD_PHASE: 'SET_CURRENT_MAX_HOLD_PHASE',
+  ADD_CONTRACTION: 'ADD_CONTRACTION',
 
   // UI state
   SET_SHOW_INSTRUCTIONS: 'SET_SHOW_INSTRUCTIONS',
@@ -106,6 +109,7 @@ type TimerAction =
   | { type: typeof TIMER_ACTIONS.SET_STRETCH_CONFIRMED; payload: boolean }
   | { type: typeof TIMER_ACTIONS.SET_MAX_HOLD_COMPLETED; payload: boolean }
   | { type: typeof TIMER_ACTIONS.SET_CURRENT_MAX_HOLD_PHASE; payload: number }
+  | { type: typeof TIMER_ACTIONS.ADD_CONTRACTION; payload: ContractionMark }
   | { type: typeof TIMER_ACTIONS.SET_SHOW_INSTRUCTIONS; payload: boolean }
   | { type: typeof TIMER_ACTIONS.SET_CURRENT_INSTRUCTION; payload: ExerciseInstruction | null }
   | { type: typeof TIMER_ACTIONS.SET_SHOW_NEXT_PHASE_INSTRUCTIONS; payload: boolean }
@@ -166,6 +170,7 @@ export const timerReducer = (state: TimerState, action: TimerAction): TimerState
         phaseTime: 0,
         stretchConfirmed: false,
         maxHoldCompleted: false,
+        contractions: [],
         showNextPhaseInstructions: false,
         nextPhaseInstruction: null,
         isRestPhase: action.payload.isRestPhase || false
@@ -201,6 +206,7 @@ export const timerReducer = (state: TimerState, action: TimerAction): TimerState
         phaseTime: 0,
         stretchConfirmed: false,
         maxHoldCompleted: false,
+        contractions: [],
         showNextPhaseInstructions: false,
         nextPhaseInstruction: null
       };
@@ -250,6 +256,14 @@ export const timerReducer = (state: TimerState, action: TimerAction): TimerState
       return {
         ...state,
         stretchConfirmed: action.payload
+      };
+
+    case TIMER_ACTIONS.ADD_CONTRACTION:
+      // One mark per hold: the first contraction.
+      if (state.contractions.some((c) => c.phase === action.payload.phase)) return state;
+      return {
+        ...state,
+        contractions: [...state.contractions, action.payload]
       };
 
     case TIMER_ACTIONS.SET_MAX_HOLD_COMPLETED:
@@ -383,6 +397,10 @@ export const TimerProvider = ({ children }: { children: React.ReactNode }) => {
       setMaxHoldCompleted: (completed: boolean) => dispatch({
         type: TIMER_ACTIONS.SET_MAX_HOLD_COMPLETED,
         payload: completed
+      }),
+      addContraction: (mark: ContractionMark) => dispatch({
+        type: TIMER_ACTIONS.ADD_CONTRACTION,
+        payload: mark
       }),
       setCurrentMaxHoldPhase: (phase: number) => dispatch({
         type: TIMER_ACTIONS.SET_CURRENT_MAX_HOLD_PHASE,

@@ -58,6 +58,12 @@ describe('voice recordings', () => {
     expect(manifest.sentences[COUNTDOWN_SENTENCE]).toBeUndefined();
   });
 
+  it('lists exactly the sentences the app can say, with no stray files', () => {
+    expect(Object.keys(manifest.sentences).sort()).toEqual([...allVoiceSentences()].sort());
+    const listed = new Set([manifest.countdown, 'index.json', ...Object.values(manifest.sentences)]);
+    expect(fs.readdirSync(voiceDir).filter((f) => !listed.has(f))).toEqual([]);
+  });
+
   it('the service worker index matches the app manifest', () => {
     const index = JSON.parse(fs.readFileSync(path.join(voiceDir, 'index.json'), 'utf8'));
     expect(index).toEqual(voiceManifest);

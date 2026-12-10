@@ -88,7 +88,7 @@ describe('useSessionTimer', () => {
     expect(hook.result.current.ctx.state.isSessionActive).toBe(false);
     expect(hook.result.current.ctx.state.sessionSummary?.totalTime).toBe(10);
     expect(onSessionComplete).toHaveBeenCalledTimes(1);
-    expect(onSessionComplete).toHaveBeenCalledWith(10, null);
+    expect(onSessionComplete).toHaveBeenCalledWith(10, null, []);
 
     advance(5000);
     expect(onSessionComplete).toHaveBeenCalledTimes(1);
@@ -109,7 +109,7 @@ describe('useSessionTimer', () => {
     advance(10000);
     act(() => hook.result.current.timer.endSession());
     expect(hook.result.current.ctx.state.sessionSummary?.bestHold).toBe(200);
-    expect(onSessionComplete).toHaveBeenCalledWith(210, 200);
+    expect(onSessionComplete).toHaveBeenCalledWith(210, 200, []);
   });
 
   it('catches up after background throttling without replaying stale cues', () => {
@@ -130,5 +130,42 @@ describe('useSessionTimer', () => {
     expect(hook.result.current.ctx.state.sessionTime).toBe(30);
     expect(cueTypes(audioCues)).not.toContain('countdown');
     expect(cueTypes(audioCues)).not.toContain('phaseEnd');
+  });
+
+  it('logs the first contraction once per hold and keeps a normal hold going', () => {
+    const { hook } = setup([
+      { type: 'hold', duration: 60, description: 'CO₂ Hold 1/2 (01:00)' },
+      { type: 'rest', duration: 30, description: 'Rest' }
+    ]);
+    advance(25000);
+    act(() => hook.result.current.timer.handleContractions());
+    advance(3000);
+    act(() => hook.result.current.timer.handleContractions()); // a second tap changes nothing
+    const { state } = hook.result.current.ctx;
+    expect(state.contractions).toEqual([{ phase: 0, description: 'CO₂ Hold 1/2 (01:00)', planned: 60, at: 25 }]);
+    expect(state.currentPhase).toBe(0);
+    expect(state.phaseTime).toBe(28);
+  });
+
+  it('ends a hold meant to stop at contractions, and reports the marks at the end', () => {
+    const { hook, onSessionComplete } = setup([
+      { type: 'hold', duration: 90, description: 'Easy Hold 1/2 (01:30)', stopAtContractions: true },
+      { type: 'rest', duration: 2, description: 'Rest' },
+      { type: 'hold', duration: 90, description: 'Easy Hold 2/2 (01:30)', stopAtContractions: true }
+    ]);
+    advance(40000);
+    act(() => hook.result.current.timer.handleContractions());
+    expect(hook.result.current.ctx.state.currentPhase).toBe(1);
+    act(() => hook.result.current.timer.handleContractions()); // not a hold: ignored
+    advance(2000);
+    expect(hook.result.current.ctx.state.currentPhase).toBe(2);
+    advance(50000);
+    act(() => hook.result.current.timer.handleContractions()); // the last phase: the session ends
+    expect(onSessionComplete).toHaveBeenCalledTimes(1);
+    expect(onSessionComplete).toHaveBeenCalledWith(92, null, [
+      { phase: 0, description: 'Easy Hold 1/2 (01:30)', planned: 90, at: 40 },
+      { phase: 2, description: 'Easy Hold 2/2 (01:30)', planned: 90, at: 50 }
+    ]);
+    expect(hook.result.current.ctx.state.sessionSummary?.contractions).toHaveLength(2);
   });
 });

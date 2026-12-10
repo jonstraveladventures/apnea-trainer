@@ -53,6 +53,10 @@ describe('exportToCSV', () => {
         completed: true,
         actualMaxHold: 120,
         sessionTime: 900,
+        contractions: [
+          { phase: 3, description: 'Hold 1/2', planned: 60, at: 41 },
+          { phase: 5, description: 'Hold 2/2', planned: 60, at: 38 }
+        ],
         notes: 'Great session',
       },
       {
@@ -72,9 +76,9 @@ describe('exportToCSV', () => {
     expect(mockRevokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
 
     const lines = capturedCSV.split('\n');
-    expect(lines[0]).toBe('Date,Day,Focus,Completed,Max Hold (s),Max Hold (formatted),Session Time (s),Notes');
-    expect(lines[1]).toBe('2024-01-15,Monday,CO₂ Tolerance,Yes,120,02:00,900,Great session');
-    expect(lines[2]).toBe('2024-01-16,Tuesday,Breath Control,No,,,,');
+    expect(lines[0]).toBe('Date,Day,Focus,Completed,Max Hold (s),Max Hold (formatted),Session Time (s),First Contractions (s),Notes');
+    expect(lines[1]).toBe('2024-01-15,Monday,CO₂ Tolerance,Yes,120,02:00,900,41 38,Great session');
+    expect(lines[2]).toBe('2024-01-16,Tuesday,Breath Control,No,,,,,');
   });
 
   it('handles empty sessions array', () => {
@@ -85,7 +89,7 @@ describe('exportToCSV', () => {
 
     const lines = capturedCSV.split('\n');
     expect(lines.length).toBe(1); // header only
-    expect(lines[0]).toBe('Date,Day,Focus,Completed,Max Hold (s),Max Hold (formatted),Session Time (s),Notes');
+    expect(lines[0]).toBe('Date,Day,Focus,Completed,Max Hold (s),Max Hold (formatted),Session Time (s),First Contractions (s),Notes');
   });
 
   it('escapes commas in notes field', () => {
@@ -107,6 +111,6 @@ describe('exportToCSV', () => {
     expect(lines[1]).toContain('Felt good; very relaxed; no issues');
     // The notes field itself should not introduce extra CSV columns
     const columns = lines[1].split(',');
-    expect(columns.length).toBe(8);
+    expect(columns.length).toBe(9);
   });
 });

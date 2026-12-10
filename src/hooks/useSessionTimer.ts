@@ -1,15 +1,18 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { useTimerContext } from '../context/TimerContext';
-import { getExerciseTypeFromPhase } from '../utils/phaseUtils';
+import { getExerciseTypeFromPhase, isHoldPhase } from '../utils/phaseUtils';
 import { exerciseInstructions } from '../utils/exerciseInstructions';
-import { Phase, TimerState } from '../types';
+import { ContractionMark, Phase, TimerState } from '../types';
 import { UseAudioCuesReturn } from './useAudioCues';
 import { UP_NEXT_MIN_PHASE, UP_NEXT_SECONDS, upNextContext } from '../audio/upNext';
 
 interface UseSessionTimerProps {
   audioCues: UseAudioCuesReturn;
-  /** Called once when a session finishes, with its length and the best max hold achieved (if any). */
-  onSessionComplete?: (sessionTime: number, bestHold: number | null) => void;
+  /**
+   * Called once when a session finishes, with its length, the best max hold
+   * achieved (if any) and the first contractions logged.
+   */
+  onSessionComplete?: (sessionTime: number, bestHold: number | null, contractions: ContractionMark[]) => void;
 }
 
 interface UseSessionTimerReturn {
@@ -21,6 +24,7 @@ interface UseSessionTimerReturn {
   resetSessionCompletion: () => void;
   handleStretchConfirm: () => void;
   handleMaxHoldComplete: () => void;
+  handleContractions: () => void;
   handleSkipPhase: () => void;
   handlePhaseTimeAdjust: (newTime: number) => void;
   handleSessionTypeChange: (newSessionType: string) => void;
@@ -92,10 +96,11 @@ const useSessionTimer = ({ audioCues, onSessionComplete }: UseSessionTimerProps)
       totalPhases: s.sessionPhases.length,
       completedPhases: Math.min(s.currentPhase + 1, s.sessionPhases.length),
       focus: s.selectedSessionType ?? undefined,
-      bestHold
+      bestHold,
+      contractions: s.contractions
     });
     if (onDone && sessionTotal > 0) {
-      onDone(sessionTotal, bestHold);
+      onDone(sessionTotal, bestHold, s.contractions);
     }
   }, []);
 
@@ -294,6 +299,27 @@ const useSessionTimer = ({ audioCues, onSessionComplete }: UseSessionTimerProps)
     advancePhase();
   }, [advancePhase]);
 
+  /**
+   * The first contraction of the current hold. It is logged once per hold;
+   * a hold meant to stop at the first contractions also ends here.
+   */
+  const handleContractions = useCallback((): void => {
+    const { state: s, actions: a } = latest.current;
+    const phase = s.sessionPhases[s.currentPhase];
+    if (!s.isSessionActive || !isHoldPhase(phase)) return;
+    if (s.contractions.some((c) => c.phase === s.currentPhase)) return;
+    const mark: ContractionMark = {
+      phase: s.currentPhase,
+      description: phase.description,
+      planned: phase.duration,
+      at: s.phaseTime
+    };
+    a.addContraction(mark);
+    // Seen at once by finishSession if this was the last phase.
+    latest.current.state = { ...s, contractions: [...s.contractions, mark] };
+    if (phase.stopAtContractions) advancePhase();
+  }, [advancePhase]);
+
   const handleSkipPhase = useCallback((): void => {
     const { state: s } = latest.current;
     if (s.currentPhase < s.sessionPhases.length - 1) {
@@ -327,6 +353,7 @@ const useSessionTimer = ({ audioCues, onSessionComplete }: UseSessionTimerProps)
     // Phase handlers
     handleStretchConfirm,
     handleMaxHoldComplete,
+    handleContractions,
     handleSkipPhase,
     handlePhaseTimeAdjust,
     handleSessionTypeChange,

@@ -17,13 +17,13 @@ import useSessionTimer from '../hooks/useSessionTimer';
 import useSessionSetup from '../hooks/useSessionSetup';
 import { useAppContext } from '../context/AppContext';
 import { DEFAULT_AUDIO_PREFERENCES } from '../hooks/useAudioCues';
-import { Session, Phase, CustomSessions, SessionTemplates, AudioPreferences } from '../types';
+import { Session, Phase, CustomSessions, SessionTemplates, AudioPreferences, ContractionMark } from '../types';
 import ModalShell from './ModalShell';
 
 interface TimerProps {
   /** False while another page is showing; the Timer stays mounted so a session keeps running. */
   isVisible?: boolean;
-  onSessionComplete: (sessionTime: number, bestHold: number | null) => void;
+  onSessionComplete: (sessionTime: number, bestHold: number | null, contractions: ContractionMark[]) => void;
   todaySession: Session | undefined;
   onSessionUpdate: (date: string, updatedSession: Session) => void;
   sessions: Session[];
@@ -43,7 +43,7 @@ const Timer: React.FC<TimerProps> = ({ isVisible = true, onSessionComplete, toda
     showInstructions, currentInstruction,
     showNextPhaseInstructions, nextPhaseInstruction,
     selectedSessionType, hasUserChangedSession,
-    sessionTemplates
+    sessionTemplates, contractions
   } = timerState;
 
   // ---- Local UI state ----
@@ -190,6 +190,8 @@ const Timer: React.FC<TimerProps> = ({ isVisible = true, onSessionComplete, toda
           stretchConfirmed={stretchConfirmed}
           onStretchConfirm={timer.handleStretchConfirm}
           onMaxHoldComplete={timer.handleMaxHoldComplete}
+          contractionAt={contractions.find((c) => c.phase === currentPhase)?.at ?? null}
+          onContractions={timer.handleContractions}
           onPhaseTimeAdjust={timer.handlePhaseTimeAdjust}
         />
 
@@ -198,6 +200,7 @@ const Timer: React.FC<TimerProps> = ({ isVisible = true, onSessionComplete, toda
           isSessionActive={isSessionActive}
           currentPhase={currentPhase}
           sessionPhases={sessionPhases}
+          contractions={contractions}
           focus={selectedSessionType || todaySession?.focus || ''}
         />
 

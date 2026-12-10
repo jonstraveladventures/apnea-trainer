@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { formatTime } from '../utils/trainingLogic';
-import { getPhaseIcon, getExerciseTypeFromPhase, getPhaseGuidance, getTimerColor } from '../utils/phaseUtils';
+import { getPhaseIcon, getExerciseTypeFromPhase, getPhaseGuidance, getTimerColor, isHoldPhase } from '../utils/phaseUtils';
 import { Phase } from '../types';
 
 interface PhaseDisplayProps {
@@ -11,6 +11,9 @@ interface PhaseDisplayProps {
   stretchConfirmed: boolean;
   onStretchConfirm: () => void;
   onMaxHoldComplete: () => void;
+  /** Seconds into this hold when the first contraction was logged, or null. */
+  contractionAt?: number | null;
+  onContractions?: () => void;
   onPhaseTimeAdjust?: (newTime: number) => void;
 }
 
@@ -22,6 +25,8 @@ const PhaseDisplay: React.FC<PhaseDisplayProps> = ({
   stretchConfirmed,
   onStretchConfirm,
   onMaxHoldComplete,
+  contractionAt = null,
+  onContractions,
   onPhaseTimeAdjust
 }) => {
   // All hooks must be called at the top level, before any conditional returns
@@ -232,6 +237,25 @@ const PhaseDisplay: React.FC<PhaseDisplayProps> = ({
             >
               Yes, I'm Ready
             </button>
+          </div>
+        )}
+
+        {/* First contraction: logged once per hold; ends a hold meant to stop there */}
+        {isSessionActive && onContractions && isHoldPhase(currentPhaseData) && (
+          <div className="mb-4">
+            {contractionAt !== null ? (
+              <div className="text-sm text-gray-500 dark:text-deep-300">
+                First contraction at {formatTime(contractionAt)}
+              </div>
+            ) : (
+              <button
+                onClick={onContractions}
+                className="btn-secondary px-6 py-3 text-base"
+                aria-label={currentPhaseData.stopAtContractions ? 'Contractions started: end the hold' : 'Log the first contraction'}
+              >
+                {currentPhaseData.stopAtContractions ? 'Contractions: end hold' : 'First contraction'}
+              </button>
+            )}
           </div>
         )}
 

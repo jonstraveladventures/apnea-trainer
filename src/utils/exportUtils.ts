@@ -2,7 +2,7 @@ import { Session } from '../types';
 import { formatTime } from './trainingLogic';
 
 export function exportToCSV(sessions: Session[]): void {
-  const headers = ['Date', 'Day', 'Focus', 'Completed', 'Max Hold (s)', 'Max Hold (formatted)', 'Session Time (s)', 'Notes'];
+  const headers = ['Date', 'Day', 'Focus', 'Completed', 'Max Hold (s)', 'Max Hold (formatted)', 'Session Time (s)', 'First Contractions (s)', 'Notes'];
   const rows = sessions.map(s => [
     s.date,
     s.day || '',
@@ -11,6 +11,7 @@ export function exportToCSV(sessions: Session[]): void {
     s.actualMaxHold?.toString() || '',
     s.actualMaxHold ? formatTime(s.actualMaxHold) : '',
     s.sessionTime?.toString() || '',
+    (s.contractions || []).map((c) => c.at).join(' '),
     (s.notes || '').replace(/,/g, ';') // escape commas
   ]);
 

@@ -6,6 +6,13 @@ import { Phase } from '../types/index';
 /**
  * Get emoji icon for a phase type
  */
+/** "Easy Hold 3/7 (01:30)" without its timing: "Easy Hold 3/7". */
+export const holdLabel = (description: string): string => description.replace(/\s*\([^)]*\)\s*$/, '');
+
+/** A phase in which the breath is held. */
+export const isHoldPhase = (phase: { type: string } | undefined | null): boolean =>
+  !!phase && (phase.type === 'hold' || phase.type === 'max' || phase.type === 'max_hold');
+
 export const getPhaseIcon = (type: string): string => {
   const icons: Record<string, string> = {
     'hold': '🫁',

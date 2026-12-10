@@ -58,6 +58,17 @@ export interface CustomPhase {
 
 // ---- Session types ----
 
+/** When the first contraction came in a hold, logged with the contraction button. */
+export interface ContractionMark {
+  /** Index of the hold among the session's phases. */
+  phase: number;
+  description: string;
+  /** Planned length of the hold in seconds (0 for an open-ended max hold). */
+  planned: number;
+  /** Seconds into the hold when the first contraction came. */
+  at: number;
+}
+
 export interface Session {
   date: string;           // YYYY-MM-DD
   day?: string;           // e.g. "Friday"
@@ -68,6 +79,8 @@ export interface Session {
   actualMaxHold: number | null;
   completed: boolean;
   sessionTime?: number;   // seconds
+  /** Time to first contraction in each hold where it was logged. */
+  contractions?: ContractionMark[];
 }
 
 export interface SessionSummary {
@@ -78,6 +91,8 @@ export interface SessionSummary {
   maxHold?: number | null;
   /** Longest max hold completed in the session, in seconds. */
   bestHold?: number | null;
+  /** Time to first contraction in each hold where it was logged. */
+  contractions?: ContractionMark[];
 }
 
 // ---- Custom session types ----
@@ -238,6 +253,8 @@ export interface TimerState {
   stretchConfirmed: boolean;
   maxHoldCompleted: boolean;
   currentMaxHoldPhase: number;
+  /** First contractions logged in this session. */
+  contractions: ContractionMark[];
   // UI state
   showInstructions: boolean;
   currentInstruction: ExerciseInstruction | null;

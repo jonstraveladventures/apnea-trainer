@@ -30,6 +30,22 @@ const makeSummary = (overrides: Partial<SessionSummary> = {}): SessionSummary =>
 // ===========================================================================
 
 describe('timerReducer', () => {
+  describe('ADD_CONTRACTION', () => {
+    const mark = { phase: 2, description: 'Easy Hold 2/7 (01:15)', planned: 75, at: 48 };
+
+    it('keeps the first mark for a hold and ignores later ones', () => {
+      let state = timerReducer(freshState(), { type: TIMER_ACTIONS.ADD_CONTRACTION, payload: mark });
+      state = timerReducer(state, { type: TIMER_ACTIONS.ADD_CONTRACTION, payload: { ...mark, at: 60 } });
+      expect(state.contractions).toEqual([mark]);
+    });
+
+    it('is cleared when a new session starts', () => {
+      let state = timerReducer(freshState(), { type: TIMER_ACTIONS.ADD_CONTRACTION, payload: mark });
+      state = timerReducer(state, { type: TIMER_ACTIONS.START_SESSION, payload: {} });
+      expect(state.contractions).toEqual([]);
+    });
+  });
+
   // -----------------------------------------------------------------------
   // START_TIMER
   // -----------------------------------------------------------------------

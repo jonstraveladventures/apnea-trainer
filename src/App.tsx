@@ -16,7 +16,7 @@ import {
 } from './utils/trainingLogic';
 import { DEFAULT_WEEKLY_SCHEDULE } from './constants/defaults';
 import AppHeader from './components/AppHeader';
-import { Session, Profile, WeeklySchedule, CustomPhase } from './types';
+import { Session, Profile, WeeklySchedule, CustomPhase, ContractionMark } from './types';
 import ErrorBoundary from './components/ErrorBoundary';
 import { validateImportedTrainingData } from './utils/profileValidation';
 import * as logger from './utils/logger';
@@ -84,7 +84,7 @@ function App() {
     actions.toggleSessionComplete(date);
   };
 
-  const handleTimerComplete = (sessionTime: number, bestHold: number | null = null) => {
+  const handleTimerComplete = (sessionTime: number, bestHold: number | null = null, contractions: ContractionMark[] = []) => {
     const today = todayISO();
     const todaySession = sessions.find((s: Session) => s.date === today);
 
@@ -95,7 +95,8 @@ function App() {
         completed: true,
         // Record the longest max hold achieved; a new best also raises the
         // profile's max hold (see handleSessionUpdate).
-        ...(bestHold ? { actualMaxHold: bestHold } : {})
+        ...(bestHold ? { actualMaxHold: bestHold } : {}),
+        ...(contractions.length ? { contractions } : {})
       };
       handleSessionUpdate(today, updatedSession);
     }

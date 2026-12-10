@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, Bluetooth, Download } from 'lucide-react';
 import useHeartRate, { HeartRateEvent, HeartRateReading } from '../hooks/useHeartRate';
-import { Phase } from '../types';
+import { ContractionMark, Phase } from '../types';
 import { formatTime } from '../utils/trainingLogic';
 import {
   HrEvent,
@@ -18,6 +18,7 @@ interface HeartRatePanelProps {
   isSessionActive: boolean;
   currentPhase: number;
   sessionPhases: Phase[];
+  contractions?: ContractionMark[];
   focus: string;
 }
 
@@ -68,7 +69,7 @@ const HeartRateTrace: React.FC<{ samples: HrSample[]; phases: { type: string }[]
   );
 };
 
-const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, currentPhase, sessionPhases, focus }) => {
+const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, currentPhase, sessionPhases, contractions = [], focus }) => {
   const recordingRef = useRef<{ startedAt: Date; startMs: number; samples: HrSample[]; events: HrEvent[] } | null>(null);
   const phaseRef = useRef<number>(currentPhase);
   phaseRef.current = currentPhase;
@@ -103,6 +104,8 @@ const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, curren
   // Start a recording when a session starts; save it when the session ends.
   const phasesRef = useRef<Phase[]>(sessionPhases);
   phasesRef.current = sessionPhases;
+  const contractionsRef = useRef<ContractionMark[]>(contractions);
+  contractionsRef.current = contractions;
   const focusRef = useRef<string>(focus);
   focusRef.current = focus;
   const deviceRef = useRef<string | null>(hr.deviceName);
@@ -119,7 +122,7 @@ const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, curren
     const rec = recordingRef.current;
     recordingRef.current = null;
     if (rec && (rec.samples.length > 0 || rec.events.length > 0)) {
-      const record = buildRecord(rec.startedAt, focusRef.current, deviceRef.current, phasesRef.current, rec.samples, rec.events);
+      const record = buildRecord(rec.startedAt, focusRef.current, deviceRef.current, phasesRef.current, rec.samples, rec.events, contractionsRef.current);
       saveHrRecord(record);
       setLastRecord(record);
     }
@@ -220,6 +223,7 @@ const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, curren
                 <th className="font-normal">Start</th>
                 <th className="font-normal">Lowest</th>
                 <th className="font-normal">End</th>
+                <th className="font-normal">Contraction</th>
               </tr>
             </thead>
             <tbody>
@@ -230,6 +234,7 @@ const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, curren
                   <td>{h.startBpm}</td>
                   <td>{h.minBpm} <span className="text-gray-400 dark:text-deep-500">at {formatTime(h.minAt)}</span></td>
                   <td>{h.endBpm}</td>
+                  <td>{h.contractionAt !== undefined ? formatTime(h.contractionAt) : '-'}</td>
                 </tr>
               ))}
             </tbody>

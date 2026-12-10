@@ -1,4 +1,4 @@
-import { Phase } from '../types/index';
+import { ContractionMark, Phase } from '../types/index';
 
 /** One heart-rate reading during a session. */
 export interface HrSample {
@@ -24,6 +24,8 @@ export interface HoldHeartRate {
   endBpm: number;
   /** Seconds into the hold at which the lowest reading came. */
   minAt: number;
+  /** Seconds into the hold when the first contraction was logged. */
+  contractionAt?: number;
 }
 
 /** A connection event during the session (drop, stall, reconnect, page hidden...). */
@@ -46,6 +48,8 @@ export interface HrSessionRecord {
   /** Connection events, for working out why the strap dropped. */
   events?: HrEvent[];
   holds: HoldHeartRate[];
+  /** First contractions logged with the button. */
+  contractions?: ContractionMark[];
   /** Lowest and highest reading in the whole session. */
   minBpm: number | null;
   maxBpm: number | null;
@@ -59,13 +63,14 @@ const isHoldPhase = (p: Phase | { type: string }): boolean =>
   p.type === 'hold' || p.type === 'max' || p.type === 'max_hold';
 
 /** Per-hold heart rate from a session's readings. */
-export function summariseHolds(samples: HrSample[], phases: Phase[]): HoldHeartRate[] {
+export function summariseHolds(samples: HrSample[], phases: Phase[], contractions: ContractionMark[] = []): HoldHeartRate[] {
   const holds: HoldHeartRate[] = [];
   phases.forEach((phase, index) => {
     if (!isHoldPhase(phase)) return;
     const inHold = samples.filter((s) => s.phase === index);
     if (inHold.length === 0) return;
     const t0 = inHold[0].t;
+    const mark = contractions.find((c) => c.phase === index);
     let min = inHold[0];
     for (const s of inHold) if (s.bpm < min.bpm) min = s;
     holds.push({
@@ -76,7 +81,8 @@ export function summariseHolds(samples: HrSample[], phases: Phase[]): HoldHeartR
       startBpm: inHold[0].bpm,
       minBpm: min.bpm,
       endBpm: inHold[inHold.length - 1].bpm,
-      minAt: Math.round(min.t - t0)
+      minAt: Math.round(min.t - t0),
+      ...(mark ? { contractionAt: mark.at } : {})
     });
   });
   return holds;
@@ -88,7 +94,8 @@ export function buildRecord(
   device: string | null,
   phases: Phase[],
   samples: HrSample[],
-  events: HrEvent[] = []
+  events: HrEvent[] = [],
+  contractions: ContractionMark[] = []
 ): HrSessionRecord {
   const bpms = samples.map((s) => s.bpm);
   return {
@@ -99,7 +106,8 @@ export function buildRecord(
     phases: phases.map((p) => ({ type: String(p.type), description: p.description, duration: p.duration })),
     samples,
     events,
-    holds: summariseHolds(samples, phases),
+    holds: summariseHolds(samples, phases, contractions),
+    contractions,
     minBpm: bpms.length ? Math.min(...bpms) : null,
     maxBpm: bpms.length ? Math.max(...bpms) : null
   };

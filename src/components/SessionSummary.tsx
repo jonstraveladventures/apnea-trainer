@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatTime } from '../utils/trainingLogic';
+import { holdLabel } from '../utils/phaseUtils';
 import { SessionSummary as SessionSummaryType } from '../types';
 
 interface SessionSummaryProps {
@@ -33,6 +34,17 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
           {sessionSummary.bestHold ? (
             <div className="text-base font-semibold text-gray-900 dark:text-white pt-1">
               Best hold: {formatTime(sessionSummary.bestHold)}
+            </div>
+          ) : null}
+          {sessionSummary.contractions && sessionSummary.contractions.length > 0 ? (
+            <div className="pt-2">
+              <div className="font-semibold text-gray-900 dark:text-white">First contractions</div>
+              {sessionSummary.contractions.map((c) => (
+                <div key={c.phase}>
+                  {holdLabel(c.description)}: {formatTime(c.at)}
+                  {c.planned > 0 ? ` of ${formatTime(c.planned)}` : ''}
+                </div>
+              ))}
             </div>
           ) : null}
         </div>

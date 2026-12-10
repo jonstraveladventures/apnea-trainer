@@ -147,6 +147,12 @@ const SessionCard: React.FC<SessionCardProps> = ({ session, onUpdate, onToggleCo
             </div>
           )}
 
+          {session.contractions && session.contractions.length > 0 && (
+            <div className="text-sm text-gray-500 dark:text-deep-300">
+              First contractions: {session.contractions.map((c) => formatTime(c.at)).join(', ')}
+            </div>
+          )}
+
           {session.notes && (
             <div className="text-sm text-gray-500 dark:text-deep-300 bg-gray-50 dark:bg-deep-800/50 p-2 rounded">
               {session.notes}
