@@ -26,6 +26,15 @@ export interface HoldHeartRate {
   minAt: number;
 }
 
+/** A connection event during the session (drop, stall, reconnect, page hidden...). */
+export interface HrEvent {
+  /** Seconds since the session started. */
+  t: number;
+  kind: string;
+  detail?: string;
+  phase: number;
+}
+
 export interface HrSessionRecord {
   id: string;
   /** ISO time the session started. */
@@ -34,6 +43,8 @@ export interface HrSessionRecord {
   device: string | null;
   phases: { type: string; description: string; duration: number }[];
   samples: HrSample[];
+  /** Connection events, for working out why the strap dropped. */
+  events?: HrEvent[];
   holds: HoldHeartRate[];
   /** Lowest and highest reading in the whole session. */
   minBpm: number | null;
@@ -76,7 +87,8 @@ export function buildRecord(
   focus: string,
   device: string | null,
   phases: Phase[],
-  samples: HrSample[]
+  samples: HrSample[],
+  events: HrEvent[] = []
 ): HrSessionRecord {
   const bpms = samples.map((s) => s.bpm);
   return {
@@ -86,6 +98,7 @@ export function buildRecord(
     device,
     phases: phases.map((p) => ({ type: String(p.type), description: p.description, duration: p.duration })),
     samples,
+    events,
     holds: summariseHolds(samples, phases),
     minBpm: bpms.length ? Math.min(...bpms) : null,
     maxBpm: bpms.length ? Math.max(...bpms) : null

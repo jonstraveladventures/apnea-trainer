@@ -17,6 +17,23 @@ export interface HeartRateReading {
   rr: number[];
 }
 
+/** Something that happened to the connection, for working out why a strap drops. */
+export interface HeartRateEvent {
+  /** Wall-clock time, ms since the epoch. */
+  at: number;
+  kind:
+    | 'connected'          // first connection made
+    | 'dropped'            // Chrome reported the strap disconnected (it gives no reason)
+    | 'stalled'            // no reading for a while, though Chrome still showed a connection
+    | 'attempt_failed'     // one reconnect attempt failed
+    | 'reconnected'        // readings flowing again
+    | 'page_hidden'        // tab hidden, window minimised or display asleep
+    | 'page_visible'
+    | 'bluetooth_off'      // the computer's Bluetooth became unavailable
+    | 'bluetooth_on';
+  detail?: string;
+}
+
 export interface UseHeartRateReturn {
   supported: boolean;
   status: HeartRateStatus;
@@ -60,7 +77,10 @@ export function parseHeartRateMeasurement(view: DataView): { bpm: number; rr: nu
   return { bpm, rr };
 }
 
-const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateReturn => {
+const useHeartRate = (
+  onReading?: (r: HeartRateReading) => void,
+  onEvent?: (e: HeartRateEvent) => void
+): UseHeartRateReturn => {
   const nav: any = typeof navigator !== 'undefined' ? navigator : undefined;
   const supported = !!(nav && nav.bluetooth && typeof nav.bluetooth.requestDevice === 'function');
 
@@ -76,6 +96,21 @@ const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateRe
   const lastDataRef = useRef<number>(0);
   const onReadingRef = useRef(onReading);
   onReadingRef.current = onReading;
+  const onEventRef = useRef(onEvent);
+  onEventRef.current = onEvent;
+  /** Set while the app itself disconnects, so that isn't logged as a drop. */
+  const selfDisconnectRef = useRef<boolean>(false);
+  const dropStartRef = useRef<number>(0);
+
+  const logEvent = useCallback((kind: HeartRateEvent['kind'], detail?: string) => {
+    if (onEventRef.current) onEventRef.current({ at: Date.now(), kind, detail });
+  }, []);
+
+  const selfDisconnect = useCallback(() => {
+    selfDisconnectRef.current = true;
+    try { if (deviceRef.current?.gatt?.connected) deviceRef.current.gatt.disconnect(); } catch { /* ignore */ }
+    selfDisconnectRef.current = false;
+  }, []);
 
   const handleValue = useCallback((event: any) => {
     const value: DataView | undefined = event?.target?.value;
@@ -102,7 +137,7 @@ const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateRe
 
   // Keep trying until the strap is back or the user presses Disconnect:
   // the strap usually returns within seconds, but not always on the first try.
-  const onDisconnected = useCallback(async () => {
+  const reconnect = useCallback(async () => {
     setBpm(null);
     if (manualDisconnectRef.current || !deviceRef.current) {
       setStatus('idle');
@@ -110,6 +145,7 @@ const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateRe
     }
     if (reconnectingRef.current) return;
     reconnectingRef.current = true;
+    dropStartRef.current = Date.now();
     setStatus('reconnecting');
     let attempt = 0;
     while (!manualDisconnectRef.current && deviceRef.current) {
@@ -117,18 +153,29 @@ const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateRe
       await new Promise((resolve) => setTimeout(resolve, Math.min(1000 * attempt, 5000)));
       if (manualDisconnectRef.current || !deviceRef.current) break;
       try {
-        try { if (deviceRef.current.gatt.connected) deviceRef.current.gatt.disconnect(); } catch { /* ignore */ }
+        selfDisconnect();
         await subscribe(deviceRef.current);
         reconnectingRef.current = false;
         setStatus('connected');
         setError(null);
+        const gap = Math.round((Date.now() - dropStartRef.current) / 1000);
+        logEvent('reconnected', `after ${attempt} attempt${attempt === 1 ? '' : 's'}, ${gap} s without readings since the drop`);
         return;
-      } catch {
-        // try again
+      } catch (e: any) {
+        logEvent('attempt_failed', `attempt ${attempt}: ${e?.name && e.name !== 'Error' ? `${e.name}: ` : ''}${e?.message || 'unknown error'}`);
       }
     }
     reconnectingRef.current = false;
-  }, [subscribe]);
+  }, [subscribe, selfDisconnect, logEvent]);
+
+  const onDisconnected = useCallback(() => {
+    if (selfDisconnectRef.current || manualDisconnectRef.current) return;
+    if (!reconnectingRef.current) {
+      const since = lastDataRef.current ? ((Date.now() - lastDataRef.current) / 1000).toFixed(1) : '?';
+      logEvent('dropped', `Chrome reported the strap disconnected; last reading ${since} s before`);
+    }
+    reconnect();
+  }, [reconnect, logEvent]);
 
   // A link can stall without Chrome reporting a disconnect: if no reading has
   // arrived for a while, drop it and reconnect.
@@ -136,12 +183,27 @@ const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateRe
     if (status !== 'connected') return undefined;
     const id = setInterval(() => {
       if (Date.now() - lastDataRef.current > STALL_MS) {
-        try { deviceRef.current?.gatt?.disconnect(); } catch { /* ignore */ }
-        onDisconnected();
+        const stillConnected = !!deviceRef.current?.gatt?.connected;
+        logEvent('stalled', `no reading for ${((Date.now() - lastDataRef.current) / 1000).toFixed(1)} s; Chrome ${stillConnected ? 'still showed the strap connected' : 'showed it disconnected'}`);
+        selfDisconnect();
+        reconnect();
       }
     }, 2000);
     return () => clearInterval(id);
-  }, [status, onDisconnected]);
+  }, [status, reconnect, selfDisconnect, logEvent]);
+
+  // Things outside the app that could cut the link.
+  useEffect(() => {
+    const onVisibility = () => logEvent(document.visibilityState === 'hidden' ? 'page_hidden' : 'page_visible');
+    const onAvailability = (e: any) => logEvent(e?.value ? 'bluetooth_on' : 'bluetooth_off');
+    document.addEventListener('visibilitychange', onVisibility);
+    const bt = nav?.bluetooth;
+    try { bt?.addEventListener?.('availabilitychanged', onAvailability); } catch { /* ignore */ }
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      try { bt?.removeEventListener?.('availabilitychanged', onAvailability); } catch { /* ignore */ }
+    };
+  }, [nav, logEvent]);
 
   const connect = useCallback(async () => {
     if (!supported) {
@@ -159,6 +221,7 @@ const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateRe
       device.addEventListener('gattserverdisconnected', onDisconnected);
       await subscribe(device);
       setStatus('connected');
+      logEvent('connected', device.name || undefined);
     } catch (e: any) {
       if (e && e.name === 'NotFoundError') {
         // The chooser was closed without picking a device.
@@ -168,7 +231,7 @@ const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateRe
       setStatus('error');
       setError(e?.message || 'Could not connect to the strap.');
     }
-  }, [supported, nav, onDisconnected, subscribe]);
+  }, [supported, nav, onDisconnected, subscribe, logEvent]);
 
   const disconnect = useCallback(() => {
     manualDisconnectRef.current = true;

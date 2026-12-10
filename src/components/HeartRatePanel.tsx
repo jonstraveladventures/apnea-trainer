@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, Bluetooth, Download } from 'lucide-react';
-import useHeartRate, { HeartRateReading } from '../hooks/useHeartRate';
+import useHeartRate, { HeartRateEvent, HeartRateReading } from '../hooks/useHeartRate';
 import { Phase } from '../types';
 import { formatTime } from '../utils/trainingLogic';
 import {
+  HrEvent,
   HrSample,
   HrSessionRecord,
   buildRecord,
@@ -68,7 +69,7 @@ const HeartRateTrace: React.FC<{ samples: HrSample[]; phases: { type: string }[]
 };
 
 const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, currentPhase, sessionPhases, focus }) => {
-  const recordingRef = useRef<{ startedAt: Date; startMs: number; samples: HrSample[] } | null>(null);
+  const recordingRef = useRef<{ startedAt: Date; startMs: number; samples: HrSample[]; events: HrEvent[] } | null>(null);
   const phaseRef = useRef<number>(currentPhase);
   phaseRef.current = currentPhase;
   const [liveSamples, setLiveSamples] = useState<HrSample[]>([]);
@@ -86,7 +87,18 @@ const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, curren
     setLiveSamples([...rec.samples]);
   }, []);
 
-  const hr = useHeartRate(onReading);
+  // Connection events are kept for the session, and also shown live.
+  const [liveEvents, setLiveEvents] = useState<HrEvent[]>([]);
+  const onEvent = useCallback((e: HeartRateEvent) => {
+    const rec = recordingRef.current;
+    const base = rec ? rec.startMs : sessionlessStartRef.current;
+    const ev: HrEvent = { t: (e.at - base) / 1000, kind: e.kind, detail: e.detail, phase: rec ? phaseRef.current : -1 };
+    if (rec) rec.events.push(ev);
+    setLiveEvents((prev) => [...prev.slice(-19), ev]);
+  }, []);
+  const sessionlessStartRef = useRef<number>(Date.now());
+
+  const hr = useHeartRate(onReading, onEvent);
 
   // Start a recording when a session starts; save it when the session ends.
   const phasesRef = useRef<Phase[]>(sessionPhases);
@@ -99,14 +111,15 @@ const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, curren
   useEffect(() => {
     if (isSessionActive) {
       const now = new Date();
-      recordingRef.current = { startedAt: now, startMs: now.getTime(), samples: [] };
+      recordingRef.current = { startedAt: now, startMs: now.getTime(), samples: [], events: [] };
       setLiveSamples([]);
+      setLiveEvents([]);
       return;
     }
     const rec = recordingRef.current;
     recordingRef.current = null;
-    if (rec && rec.samples.length > 0) {
-      const record = buildRecord(rec.startedAt, focusRef.current, deviceRef.current, phasesRef.current, rec.samples);
+    if (rec && (rec.samples.length > 0 || rec.events.length > 0)) {
+      const record = buildRecord(rec.startedAt, focusRef.current, deviceRef.current, phasesRef.current, rec.samples, rec.events);
       saveHrRecord(record);
       setLastRecord(record);
     }
@@ -169,6 +182,30 @@ const HeartRatePanel: React.FC<HeartRatePanelProps> = ({ isSessionActive, curren
           <HeartRateTrace samples={traceSamples} phases={tracePhases} />
         </div>
       )}
+
+      {(() => {
+        const events = isSessionActive ? liveEvents : (lastRecord?.events || liveEvents);
+        const shown = events.filter((e) => e.kind !== 'connected');
+        if (!shown.length) return null;
+        const label: Record<string, string> = {
+          dropped: 'Dropped', stalled: 'Stalled', attempt_failed: 'Retry failed', reconnected: 'Reconnected',
+          page_hidden: 'Page hidden', page_visible: 'Page visible', bluetooth_off: 'Bluetooth off', bluetooth_on: 'Bluetooth on'
+        };
+        return (
+          <div className="mt-3">
+            <div className="text-sm font-semibold text-gray-900 dark:text-white mb-1">Connection log</div>
+            <ul className="text-xs text-gray-600 dark:text-deep-300 space-y-0.5 tabular-nums">
+              {shown.slice(-12).map((e, i) => (
+                <li key={i}>
+                  <span className="text-gray-400 dark:text-deep-500">{e.t >= 0 ? formatTime(Math.round(e.t)) : ''}</span>{' '}
+                  <span className={e.kind === 'dropped' || e.kind === 'stalled' ? 'text-red-500' : ''}>{label[e.kind] || e.kind}</span>
+                  {e.detail ? `: ${e.detail}` : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
 
       {showRecord && lastRecord && lastRecord.holds.length > 0 && (
         <div className="mt-3">
