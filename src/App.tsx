@@ -1,6 +1,6 @@
 import React, { useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { Settings, Download, Upload, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useAppContext } from './context/AppContext';
 import Timer from './components/Timer';
 import ProgressChart from './components/ProgressChart';
@@ -414,6 +414,8 @@ function App() {
                   onToggleComplete={handleToggleComplete}
                   currentMaxHold={currentMaxHold}
                   customSessions={profiles[currentProfile]?.customSessions || {}}
+                  onExportData={exportData}
+                  onImportData={importData}
                 />
               </div>
             </ErrorBoundary>
@@ -452,39 +454,6 @@ function App() {
           </ErrorBoundary>
         </div>
       </main>
-
-      {/* Quick Actions Panel - Only show on Week Plan page */}
-      {location.pathname === '/weekplan' && (
-        <div className="px-4 pb-6 sm:p-0 sm:fixed sm:bottom-6 sm:right-6">
-          <div className="bg-white dark:bg-deep-800 rounded-lg p-3 sm:p-4 shadow-lg border border-gray-200 dark:border-deep-700">
-            <h3 className="font-semibold mb-3 flex items-center gap-2 text-gray-900 dark:text-white">
-              <Settings className="w-4 h-4" />
-              Quick Actions
-            </h3>
-
-            <div className="space-y-2">
-              <button
-                onClick={exportData}
-                className="btn-secondary w-full flex items-center gap-2 text-sm"
-              >
-                <Download className="w-4 h-4" />
-                Export Data
-              </button>
-
-              <label className="btn-secondary w-full flex items-center gap-2 text-sm cursor-pointer">
-                <Upload className="w-4 h-4" />
-                Import Data
-                <input
-                  type="file"
-                  accept=".json"
-                  onChange={importData}
-                  className="hidden"
-                />
-              </label>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Lazy-loaded modals — only mounted when their open flag is set so
           their bundle isn't fetched until the user actually opens one. */}

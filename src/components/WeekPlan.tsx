@@ -8,12 +8,14 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Download,
   Leaf,
   LucideIcon,
   Mountain,
   Play,
   Table2,
   Timer,
+  Upload,
   TrendingUp,
   Waves,
   Wind,
@@ -24,9 +26,9 @@ import dayjs from 'dayjs';
 import { getAllSessionTypes, SESSION_CATEGORIES, SESSION_TEMPLATES } from '../config/sessionTemplates';
 import { exerciseInstructions } from '../utils/exerciseInstructions';
 import { parseSessionPhases } from '../utils/sessionParsers';
-import { isHoldPhase } from '../utils/phaseUtils';
-import { recentBestHold, todayISO } from '../utils/trainingLogic';
-import { Session, ExerciseInstruction, CustomSessions } from '../types';
+import { holdLabel, isHoldPhase } from '../utils/phaseUtils';
+import { formatTime, recentBestHold, todayISO } from '../utils/trainingLogic';
+import { Session, ExerciseInstruction, CustomSessions, Phase } from '../types';
 import ExerciseInstructionsModal from './modals/ExerciseInstructionsModal';
 import SessionDetailsModal from './modals/SessionDetailsModal';
 import CustomSessionTypeModal from './modals/CustomSessionTypeModal';
@@ -38,6 +40,8 @@ interface WeekPlanProps {
   onToggleComplete: (date: string) => void;
   currentMaxHold: number | null;
   customSessions: CustomSessions;
+  onExportData?: () => void;
+  onImportData?: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
 interface DayInfo {
@@ -106,7 +110,7 @@ const categoryOf = (type: string): string | undefined =>
 
 const accentOf = (type: string): Accent => ACCENTS[categoryOf(type) || ''] || DEFAULT_ACCENT;
 
-const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCustomSession, onToggleComplete, currentMaxHold, customSessions }) => {
+const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCustomSession, onToggleComplete, currentMaxHold, customSessions, onExportData, onImportData }) => {
   const navigate = useNavigate();
   const [showCustomSessionModal, setShowCustomSessionModal] = useState<boolean>(false);
   const [showSessionDetails, setShowSessionDetails] = useState<Session | null>(null);
@@ -124,11 +128,16 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
 
   const sessionFor = (date: string): Session | undefined => sessions.find((s) => s.date === date);
 
+  /** The phases a built-in session type will run today, as the timer builds them. */
+  const phasesOf = (type: string): Phase[] => {
+    const template = SESSION_TEMPLATES[type];
+    return template ? parseSessionPhases(type, template, currentMaxHold || 240, { recentMaxHold }) : [];
+  };
+
   /** "About 33 min, 7 holds" for a built-in session type; '' for others. */
   const summaryOf = (type: string): string => {
-    const template = SESSION_TEMPLATES[type];
-    if (!template) return '';
-    const phases = parseSessionPhases(type, template, currentMaxHold || 240, { recentMaxHold });
+    const phases = phasesOf(type);
+    if (!phases.length) return '';
     const minutes = Math.round(phases.reduce((t, p) => t + Math.max(p.duration, 0), 0) / 60);
     const holds = phases.filter(isHoldPhase).length;
     const parts = [`About ${minutes} min`];
@@ -168,9 +177,9 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
       {/* Today */}
       <section
         aria-label="Today"
-        className="relative overflow-hidden rounded-xl border bg-white dark:bg-deep-800 border-gray-200 dark:border-deep-700 shadow-sm p-5 sm:p-6 pl-6 sm:pl-7"
+        className="relative rounded-xl border bg-white dark:bg-deep-800 border-gray-200 dark:border-deep-700 shadow-sm p-5 sm:p-6 pl-6 sm:pl-7"
       >
-        <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${todaySession ? accentOf(todaySession.focus).bar : DEFAULT_ACCENT.bar}`} />
+        <span aria-hidden className={`absolute -inset-y-px -left-px w-1.5 rounded-l-xl ${todaySession ? accentOf(todaySession.focus).bar : DEFAULT_ACCENT.bar}`} />
         <div className="text-xs font-semibold tracking-wider uppercase text-ocean-600 dark:text-ocean-400 mb-3">
           Today · {todayDay.label}
         </div>
@@ -186,7 +195,7 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
                 );
               })()}
               <div className="min-w-0">
-                <TypePicker date={todayDay.date} type={todaySession.focus} sessionTypes={sessionTypes} onPick={changeType} large />
+                <TypePicker date={todayDay.date} type={todaySession.focus} sessionTypes={sessionTypes} onPick={changeType} phases={phasesOf(todaySession.focus)} large />
                 <div className="mt-1 text-sm text-gray-500 dark:text-deep-300">
                   <span className={accentOf(todaySession.focus).text}>{categoryOf(todaySession.focus) || 'Custom session'}</span>
                   {summaryOf(todaySession.focus) && <> · {summaryOf(todaySession.focus)}</>}
@@ -230,11 +239,9 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
             <section
               key={day.date}
               aria-label={day.label}
-              className={`relative overflow-hidden rounded-xl border bg-white dark:bg-deep-800 border-gray-200 dark:border-deep-700 p-4 pl-5 flex flex-col gap-3 transition-colors ${
-                session?.completed ? 'opacity-70' : ''
-              }`}
+              className="relative rounded-xl border bg-white dark:bg-deep-800 border-gray-200 dark:border-deep-700 p-4 pl-5 flex flex-col gap-3"
             >
-              <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${accent.bar}`} />
+              <span aria-hidden className={`absolute -inset-y-px -left-px w-1 rounded-l-xl ${accent.bar}`} />
               <div className="flex items-center justify-between">
                 <div className="text-sm font-medium text-gray-500 dark:text-deep-400">{day.label}</div>
                 {session && <CompleteToggle completed={session.completed} onToggle={() => onToggleComplete(day.date)} />}
@@ -246,7 +253,7 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
                       <Icon className="w-5 h-5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <TypePicker date={day.date} type={session.focus} sessionTypes={sessionTypes} onPick={changeType} />
+                      <TypePicker date={day.date} type={session.focus} sessionTypes={sessionTypes} onPick={changeType} phases={phasesOf(session.focus)} done={session.completed} />
                       <div className="mt-0.5 text-xs text-gray-500 dark:text-deep-400">
                         <span className={accent.text}>{categoryOf(session.focus) || 'Custom session'}</span>
                         {summaryOf(session.focus) && <> · {summaryOf(session.focus)}</>}
@@ -268,6 +275,26 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
           );
         })}
       </div>
+
+      {/* Training data */}
+      {(onExportData || onImportData) && (
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 text-sm text-gray-500 dark:text-deep-400">
+          <span className="mr-1">Your training data</span>
+          {onExportData && (
+            <button onClick={onExportData} className="btn-secondary flex items-center gap-2 text-sm">
+              <Download className="w-4 h-4" />
+              Export
+            </button>
+          )}
+          {onImportData && (
+            <label className="btn-secondary flex items-center gap-2 text-sm cursor-pointer">
+              <Upload className="w-4 h-4" />
+              Import
+              <input type="file" accept=".json" onChange={onImportData} className="hidden" />
+            </label>
+          )}
+        </div>
+      )}
 
       {/* Modals */}
       <CustomSessionTypeModal
@@ -296,16 +323,62 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
   );
 };
 
+/** The whole routine of a session, phase by phase, shown while the pointer is on its name. */
+const RoutinePopup: React.FC<{ phases: Phase[]; above: boolean }> = ({ phases, above }) => {
+  const total = phases.reduce((t, p) => t + Math.max(p.duration, 0), 0);
+  const openEnded = phases.some((p) => p.duration <= 0 && p.type === 'max_hold');
+  return (
+    <div
+      role="tooltip"
+      className={`pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity delay-150 absolute z-30 left-0 ${above ? 'bottom-full mb-2' : 'top-full mt-2'} w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 dark:border-deep-600 bg-white dark:bg-deep-900 shadow-xl p-3 text-xs`}
+    >
+      <ol className="space-y-0.5">
+        {phases.map((p, i) => {
+          const hold = isHoldPhase(p);
+          const length =
+            p.type === 'stretch_confirmation' ? 'when ready' : p.duration > 0 ? formatTime(p.duration) : 'until you stop';
+          return (
+            <li key={i} className="flex justify-between gap-3 tabular-nums">
+              <span className={hold ? 'font-medium text-ocean-700 dark:text-ocean-300' : 'text-gray-600 dark:text-deep-300'}>
+                {/^\d+% of max/.test(holdLabel(p.description)) ? `Hold at ${holdLabel(p.description)}` : holdLabel(p.description)}
+              </span>
+              <span className={hold ? 'text-ocean-700 dark:text-ocean-300' : 'text-gray-400 dark:text-deep-400'}>{length}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-2 pt-2 border-t border-gray-200 dark:border-deep-700 flex justify-between font-medium text-gray-900 dark:text-white">
+        <span>Total</span>
+        <span className="tabular-nums">{formatTime(total)}{openEnded ? ' + max hold' : ''}</span>
+      </div>
+    </div>
+  );
+};
+
 /** The session name, with a native picker laid over it to change the day's session. */
 const TypePicker: React.FC<{
   date: string;
   type: string;
   sessionTypes: string[];
   onPick: (date: string, type: string) => void;
+  phases: Phase[];
   large?: boolean;
-}> = ({ date, type, sessionTypes, onPick, large }) => (
-  <div className="relative min-w-0 group">
-    <div className={`flex items-center gap-1 font-semibold text-gray-900 dark:text-white ${large ? 'text-2xl' : 'text-base'}`}>
+  done?: boolean;
+}> = ({ date, type, sessionTypes, onPick, phases, large, done }) => {
+  // Open the routine upwards when it would run off the bottom of the window.
+  const [above, setAbove] = useState<boolean>(false);
+  const place = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const height = phases.length * 18 + 60;
+    setAbove(window.innerHeight - rect.bottom < height && rect.top > window.innerHeight - rect.bottom);
+  };
+  return (
+  <div className="relative min-w-0 group" onMouseEnter={place}>
+    <div
+      className={`flex items-center gap-1 font-semibold ${large ? 'text-2xl' : 'text-base'} ${
+        done ? 'text-gray-500 dark:text-deep-400' : 'text-gray-900 dark:text-white'
+      }`}
+    >
       <span className="leading-tight">{type}</span>
       <ChevronDown className={`shrink-0 text-gray-400 dark:text-deep-500 group-hover:text-ocean-500 ${large ? 'w-5 h-5' : 'w-4 h-4'}`} />
     </div>
@@ -320,8 +393,10 @@ const TypePicker: React.FC<{
         <option key={t} value={t}>{t}</option>
       ))}
     </select>
+    {phases.length > 0 && <RoutinePopup phases={phases} above={above} />}
   </div>
-);
+  );
+};
 
 const CompleteToggle: React.FC<{ completed: boolean; onToggle: () => void }> = ({ completed, onToggle }) => (
   <button

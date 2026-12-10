@@ -57,8 +57,8 @@ describe('Data import flow', () => {
   const findImportInput = async (): Promise<HTMLInputElement> => {
     // Wait for the loading screen to disappear.
     await waitFor(() => expect(screen.queryByText(/Loading Apnea Trainer/)).toBeNull());
-    // Then wait for the Import Data button to render (route resolution + render pass).
-    await screen.findByText(/Import Data/i);
+    // Then wait for the Import button under the week plan to render (route resolution + render pass).
+    await screen.findByText(/^Import$/);
     const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
     if (!input) throw new Error('file input not found');
     return input;
