@@ -27,7 +27,7 @@ export interface Phase {
   description: string;
   instructions?: string;
   /** Narrated with this script (src/audio/guidedScripts.ts). */
-  guide?: 'visualization' | 'relaxation';
+  guide?: 'visualization' | 'mindfulness' | 'relaxation';
   // Optional flags set by parsers
   isTidalBreathing?: boolean;
   isMaximalHold?: boolean;
@@ -196,6 +196,8 @@ export interface Profile {
   customSessions: CustomSessions;
   weeklySchedule: WeeklySchedule;
   audioPreferences?: AudioPreferences;
+  /** This profile's edits to the built-in session templates, by session type. */
+  sessionTemplates?: Record<string, SessionTemplate>;
   hasCompletedOnboarding?: boolean;
 }
 

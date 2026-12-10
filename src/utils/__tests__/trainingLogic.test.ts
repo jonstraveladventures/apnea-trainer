@@ -7,6 +7,8 @@ import {
   getLatestMaxHold,
   applyWeeklySchedule,
   recentBestHold,
+  currentStreak,
+  weekStart,
 } from '../trainingLogic';
 import { Session } from '../../types/index';
 
@@ -238,5 +240,31 @@ describe('recentBestHold', () => {
     expect(recentBestHold([s('2026-11-26', 300)], '2026-12-10', 14)).toBeNull();
     expect(recentBestHold([s('2026-11-27', 200)], '2026-12-10', 14)).toBe(200);
     expect(recentBestHold([s('2026-12-12', 200)], '2026-12-10', 14)).toBeNull();
+  });
+});
+
+describe('currentStreak', () => {
+  it('counts days in a row ending today', () => {
+    expect(currentStreak(['2026-12-09', '2026-12-10', '2026-12-11'], '2026-12-11')).toBe(3);
+  });
+  it('ends yesterday when today is not trained yet', () => {
+    expect(currentStreak(['2026-12-09', '2026-12-10'], '2026-12-11')).toBe(2);
+  });
+  it('stops at a missed day', () => {
+    expect(currentStreak(['2026-12-07', '2026-12-09', '2026-12-10', '2026-12-11'], '2026-12-11')).toBe(3);
+    expect(currentStreak(['2026-12-08'], '2026-12-11')).toBe(0);
+  });
+  it('runs across a month end', () => {
+    expect(currentStreak(['2026-11-30', '2026-12-01'], '2026-12-01')).toBe(2);
+  });
+});
+
+describe('weekStart', () => {
+  it('gives the Monday of the week, with Sunday ending the week', () => {
+    expect(weekStart('2026-12-07')).toBe('2026-12-07'); // Monday
+    expect(weekStart('2026-12-10')).toBe('2026-12-07'); // Thursday
+    expect(weekStart('2026-12-13')).toBe('2026-12-07'); // Sunday
+    expect(weekStart('2026-12-14')).toBe('2026-12-14'); // next Monday
+    expect(weekStart('2026-03-01')).toBe('2026-02-23'); // Sunday after a month end
   });
 });

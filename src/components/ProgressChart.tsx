@@ -7,12 +7,14 @@ import StreakCounter from './progress/StreakCounter';
 import PersonalRecords from './progress/PersonalRecords';
 import MaxHoldTrendChart from './progress/MaxHoldTrendChart';
 import VolumeBreakdown from './progress/VolumeBreakdown';
+import SessionHistory from './progress/SessionHistory';
 
 interface ProgressChartProps {
   sessions: Session[];
+  onEditSession?: (date: string, changes: Pick<Session, 'notes' | 'actualMaxHold'>) => void;
 }
 
-const ProgressChart: React.FC<ProgressChartProps> = ({ sessions }) => {
+const ProgressChart: React.FC<ProgressChartProps> = ({ sessions, onEditSession }) => {
   const completedSessions = sessions.filter(s => s.completed);
   const maxHoldSessions = sessions.filter(s => s.actualMaxHold && s.actualMaxHold > 0);
 
@@ -108,22 +110,26 @@ const ProgressChart: React.FC<ProgressChartProps> = ({ sessions }) => {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {Object.entries({
-            'CO\u2082 Tolerance': completedSessions.filter(s => s.focus === 'CO\u2082 Tolerance').length,
-            'Breath Control': completedSessions.filter(s => s.focus === 'Breath Control').length,
-            'O\u2082 Tolerance': completedSessions.filter(s => s.focus === 'O\u2082 Tolerance').length,
-            'Mental + Technique': completedSessions.filter(s => s.focus === 'Mental + Technique').length,
-            'Advanced CO\u2082 Table': completedSessions.filter(s => s.focus === 'Advanced CO\u2082 Table').length,
-            'Max Breath-Hold': completedSessions.filter(s => s.focus === 'Max Breath-Hold').length,
-            'Recovery & Flexibility': completedSessions.filter(s => s.focus === 'Recovery & Flexibility').length
-          }).map(([focus, count]) => (
+          {Object.entries(
+            completedSessions.reduce<Record<string, number>>((counts, s) => {
+              counts[s.focus] = (counts[s.focus] || 0) + 1;
+              return counts;
+            }, {})
+          )
+            .sort((x, y) => y[1] - x[1])
+            .map(([focus, count]) => (
             <div key={focus} className="bg-gray-50 dark:bg-deep-800 rounded-lg p-3 text-center">
               <div className="text-lg font-bold text-ocean-400">{count}</div>
               <div className="text-xs text-gray-400 dark:text-deep-400 leading-tight">{focus}</div>
             </div>
           ))}
         </div>
+        {completedSessions.length === 0 && (
+          <div className="text-sm text-gray-400 dark:text-deep-500">No completed sessions yet</div>
+        )}
       </div>
+
+      {onEditSession && <SessionHistory sessions={sessions} onEdit={onEditSession} />}
     </div>
   );
 };

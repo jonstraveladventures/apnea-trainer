@@ -1,7 +1,8 @@
 import { Phase } from '../types';
 
 /**
- * Narration for the Mental + Technique session's guided phases. Each script is
+ * Narration for the Mental + Technique session's guided phases: the
+ * visualisation, the mindfulness breathing and the muscle relaxation. Each script is
  * written for a phase of its nominal length; for a longer or shorter phase the
  * blocks are spread or squeezed in proportion, and blocks that would then run
  * into each other are left out, least needed first.
@@ -12,7 +13,7 @@ import { Phase } from '../types';
  * phase ends.
  */
 
-export type GuidedScriptId = 'visualization' | 'relaxation';
+export type GuidedScriptId = 'visualization' | 'mindfulness' | 'relaxation';
 
 interface Block {
   /** Start, in seconds into a phase of the script's nominal length. */
@@ -64,6 +65,24 @@ export const GUIDED_SCRIPTS: Record<GuidedScriptId, GuidedScript> = {
       { at: 750, priority: 1, lines: ['Then the okay sign, and say: I am okay. You feel clear, calm and strong.'] },
       { at: 790, priority: 1, lines: ['Let the picture fade. Come back to your breathing here, slow and even.'] },
       { at: 830, priority: 2, lines: ['Notice what you are lying or sitting on, and the sounds around you. Keep your eyes closed for a few more breaths.'] },
+    ],
+  },
+  mindfulness: {
+    nominal: 600,
+    blocks: [
+      { at: 5, priority: 1, lines: ['Sit or lie comfortably and close your eyes. For the next few minutes, you will simply watch your breathing, without changing it.'] },
+      { at: 40, priority: 1, lines: ['Notice where you feel the breath most clearly. The cool air at your nostrils, or the gentle rise and fall of your belly.'] },
+      { at: 80, priority: 2, lines: ['Let the breath come and go on its own. There is no right way to breathe here. Just notice each one.'] },
+      { at: 120, priority: 2, lines: ['Feel the small pause at the end of each breath out. Let it rest there, without holding.'] },
+      { at: 160, priority: 1, lines: ['Your mind will wander. That is normal. When you notice it has drifted, gently bring your attention back to the breath.'] },
+      { at: 205, priority: 2, lines: ['If a thought arrives, you can label it quietly: thinking. Then return to the next breath.'] },
+      { at: 250, priority: 2, lines: ['Let your belly stay soft. Let your shoulders stay heavy. Each breath out lets go a little more.'] },
+      { at: 295, priority: 1, lines: ['Notice any sensations in your body without judging them. Warmth, tingling, stillness. Let them be as they are.'] },
+      { at: 340, priority: 2, lines: ['If you feel restless, notice that too. Restlessness is just another sensation, and it passes.'] },
+      { at: 385, priority: 2, lines: ['Come back to the breath. In, and out. Nothing to achieve, nowhere to go.'] },
+      { at: 430, priority: 2, lines: ['This calm attention is what you bring into a long hold: noticing each sensation, and letting it pass.'] },
+      { at: 480, priority: 1, lines: ['Let your attention widen now, to your whole body breathing, and the space around you.'] },
+      { at: 530, priority: 1, lines: ['Stay with this quiet for the last few breaths. Keep your eyes closed for the relaxation to come.'] },
     ],
   },
   relaxation: {

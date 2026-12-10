@@ -7,7 +7,7 @@ Desktop + PWA breath-hold training app for freediving. React 18 + Electron 28 + 
 - `npm start` — React dev server (localhost:3000)
 - `npm run electron-dev` — Full Electron dev mode with hot reload
 - `npm run build` — Production React build
-- `npm test` — Run all tests (147 tests, jest via react-scripts)
+- `npm test` — Run all tests (222 tests, jest via react-scripts)
 - `npm test -- --watchAll=false` — Run tests once without watch mode
 - `npm run dist` — Build + package Electron app for current platform
 - `npm run dist-all` — Build for macOS, Windows, Linux
@@ -110,7 +110,7 @@ src/
 
 ## Testing
 
-Tests are in `__tests__/` directories adjacent to the code they test. 147 tests across 6 suites.
+Tests are in `__tests__/` directories adjacent to the code they test. 222 tests across 14 suites.
 
 - **Utility tests** (`utils/__tests__/`) — trainingLogic, sessionParsers, phaseUtils, exportUtils
 - **Reducer tests** (`context/__tests__/`) — appReducer (37 tests), timerReducer (34 tests)
@@ -130,6 +130,7 @@ Tailwind CSS with `darkMode: 'class'` in `tailwind.config.js`:
 ## Audio System
 
 - **Spoken cues are recorded**: `src/audio/voiceLines.ts` builds every sentence (`cueSentence`); `scripts/make_voice.py` records every sentence the built-in sessions can produce (listed by `src/audio/allVoiceSentences.ts`) with Kokoro (`~/bin/tts`, voice af_heart, speed 0.9), levels them to -16 LUFS and writes `public/voice/*.mp3`, `public/voice/index.json` (service worker) and `src/audio/voiceManifest.json` (bundled). The countdown is five recorded words placed exactly 1 s apart in a 5.00 s file. Re-run the script after changing phase descriptions, session counts or cue wording; a test fails if a built-in phase has no recording.
+- **Guided narration**: `src/audio/guidedScripts.ts` holds the scripts for the Mental + Technique visualisation, mindfulness and muscle relaxation (recorded at speed 0.85; every recording is pitched down 0.7 semitone). `src/audio/narration.ts` spaces the lines using each recording's length from the manifest. Narration replaces the minute marks in those phases. The recording script also sets `VOICE_VERSION` in `public/service-worker.js`, so changed recordings reach browsers that cached the old ones.
 - **useAudioCues** plays recordings through a queue (max 3 waiting), falls back to the browser's SpeechSynthesis (`useSpeech`, user-chosen device voice) for sentences with no recording, and synthesises the chimes via Web Audio
 - **Available chimes**:
   - `singing-bowl` — Layered harmonics (A3 + 4 overtones) with long natural decay, warm and resonant

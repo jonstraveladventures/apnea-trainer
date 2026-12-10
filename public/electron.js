@@ -15,7 +15,7 @@ function createWindow() {
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js')
     },
-    icon: path.join(__dirname, 'icon.icns'),
+    icon: path.join(__dirname, 'icon-512.png'),
     titleBarStyle: 'hiddenInset',
     show: false
   });

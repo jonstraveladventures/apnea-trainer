@@ -169,6 +169,7 @@ export const validateImportedProfile = (raw: unknown): ValidationResult<Profile>
       friday: '', saturday: '', sunday: '',
     },
     audioPreferences: isObject(raw.audioPreferences) ? (raw.audioPreferences as unknown as Profile['audioPreferences']) : undefined,
+    sessionTemplates: isObject(raw.sessionTemplates) ? (raw.sessionTemplates as unknown as Profile['sessionTemplates']) : undefined,
     hasCompletedOnboarding: isBool(raw.hasCompletedOnboarding) ? raw.hasCompletedOnboarding : undefined,
   };
 

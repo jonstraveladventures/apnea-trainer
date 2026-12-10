@@ -204,3 +204,27 @@ export function recentBestHold(sessions: { date: string; actualMaxHold: number |
   }
   return best;
 }
+
+/**
+ * Days in a row with a completed session, counted back from `today` (local
+ * dates, YYYY-MM-DD). A day not yet trained today doesn't break the streak:
+ * the count then ends yesterday.
+ */
+export function currentStreak(completedDates: Iterable<string>, today: string = todayISO()): number {
+  const done = new Set(completedDates);
+  let day = dayjs(today);
+  if (!done.has(day.format('YYYY-MM-DD'))) day = day.subtract(1, 'day');
+  let streak = 0;
+  while (done.has(day.format('YYYY-MM-DD'))) {
+    streak++;
+    day = day.subtract(1, 'day');
+  }
+  return streak;
+}
+
+/** The Monday starting the week a local date (YYYY-MM-DD) falls in, as YYYY-MM-DD. */
+export function weekStart(date: string): string {
+  const d = dayjs(date);
+  const sinceMonday = (d.day() + 6) % 7; // Sunday is 6 days after Monday
+  return d.subtract(sinceMonday, 'day').format('YYYY-MM-DD');
+}

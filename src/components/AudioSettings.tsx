@@ -38,7 +38,7 @@ const CUE_LABELS: Record<AudioCueType, { title: string; description: string }> =
   },
   guidance: {
     title: 'Narration',
-    description: 'Talks you through the guided visualisation and the muscle relaxation, in place of the minute marks',
+    description: 'Talks you through the guided visualisation, the mindfulness breathing and the muscle relaxation, in place of the minute marks',
   },
 };
 

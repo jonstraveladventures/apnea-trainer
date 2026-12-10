@@ -1,36 +1,25 @@
 import React from 'react';
 import { BarChart3 } from 'lucide-react';
+import dayjs from 'dayjs';
 import { Session } from '../../types';
+import { weekStart } from '../../utils/trainingLogic';
 
 interface VolumeBreakdownProps {
   sessions: Session[];
 }
 
 const VolumeBreakdown: React.FC<VolumeBreakdownProps> = ({ sessions }) => {
-  const getWeekLabel = (date: Date): string => {
-    const startOfWeek = new Date(date);
-    startOfWeek.setDate(date.getDate() - date.getDay() + 1); // Monday
-    return startOfWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  };
-
-  const getWeekKey = (date: Date): string => {
-    const startOfWeek = new Date(date);
-    startOfWeek.setDate(date.getDate() - date.getDay() + 1);
-    return startOfWeek.toISOString().split('T')[0];
-  };
-
   // Group completed sessions by week
   const completedSessions = sessions.filter(s => s.completed);
   const weekMap = new Map<string, { label: string; count: number }>();
 
   completedSessions.forEach(s => {
-    const date = new Date(s.date);
-    const key = getWeekKey(date);
+    const key = weekStart(s.date);
     const existing = weekMap.get(key);
     if (existing) {
       existing.count++;
     } else {
-      weekMap.set(key, { label: getWeekLabel(date), count: 1 });
+      weekMap.set(key, { label: dayjs(key).format('MMM D'), count: 1 });
     }
   });
 

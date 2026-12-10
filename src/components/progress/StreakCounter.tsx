@@ -1,38 +1,13 @@
 import React from 'react';
 import { Session } from '../../types';
+import { currentStreak } from '../../utils/trainingLogic';
 
 interface StreakCounterProps {
   sessions: Session[];
 }
 
 const StreakCounter: React.FC<StreakCounterProps> = ({ sessions }) => {
-  const calculateStreak = (): number => {
-    const completedDates = new Set(
-      sessions.filter(s => s.completed).map(s => s.date)
-    );
-
-    if (completedDates.size === 0) return 0;
-
-    let streak = 0;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Walk backward from today
-    const current = new Date(today);
-    while (true) {
-      const dateStr = current.toISOString().split('T')[0];
-      if (completedDates.has(dateStr)) {
-        streak++;
-        current.setDate(current.getDate() - 1);
-      } else {
-        break;
-      }
-    }
-
-    return streak;
-  };
-
-  const streak = calculateStreak();
+  const streak = currentStreak(sessions.filter((s) => s.completed).map((s) => s.date));
 
   return (
     <div className="text-center">

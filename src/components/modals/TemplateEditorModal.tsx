@@ -1,22 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
-import { useTimerContext } from '../../context/TimerContext';
-import { SESSION_TEMPLATES } from '../../config/sessionTemplates';
+import useSessionTemplates from '../../hooks/useSessionTemplates';
 import { SessionTemplate } from '../../types/index';
 import ModalShell from '../ModalShell';
 
 function TemplateEditorModal(): React.ReactElement | null {
   const { state, actions } = useAppContext();
-  const { actions: timerActions } = useTimerContext();
-  const { showTemplateEditor, editingSessionType } = state;
+  const templates = useSessionTemplates();
+  const { showTemplateEditor, editingSessionType, currentProfile, profiles } = state;
+  const savedEdits = profiles[currentProfile]?.sessionTemplates || {};
 
   const [editedTemplate, setEditedTemplate] = useState<SessionTemplate>({});
 
   useEffect(() => {
     if (editingSessionType) {
-      setEditedTemplate({ ...SESSION_TEMPLATES[editingSessionType] } || {});
+      setEditedTemplate({ ...(templates[editingSessionType] || {}) });
     }
+    // Load once per opening, not on every save while open.
   }, [editingSessionType]);
 
   const handleClose = (): void => {
@@ -26,7 +27,9 @@ function TemplateEditorModal(): React.ReactElement | null {
 
   const handleSave = (): void => {
     if (editingSessionType) {
-      timerActions.updateSessionTemplate(editingSessionType, editedTemplate);
+      actions.updateProfile(currentProfile, {
+        sessionTemplates: { ...savedEdits, [editingSessionType]: editedTemplate },
+      });
 
       actions.setNotification({
         message: `${editingSessionType} settings saved successfully!`,
@@ -34,6 +37,16 @@ function TemplateEditorModal(): React.ReactElement | null {
         duration: 3000
       });
     }
+    actions.hideModal('showTemplateEditor');
+    actions.setEditingSessionType(null);
+  };
+
+  const handleReset = (): void => {
+    if (!editingSessionType) return;
+    const rest = { ...savedEdits };
+    delete rest[editingSessionType];
+    actions.updateProfile(currentProfile, { sessionTemplates: rest });
+    actions.setNotification({ message: `${editingSessionType} is back to its default settings.`, type: 'success', duration: 3000 });
     actions.hideModal('showTemplateEditor');
     actions.setEditingSessionType(null);
   };
@@ -94,16 +107,29 @@ function TemplateEditorModal(): React.ReactElement | null {
                     />
                   </div>
                 </div>
-                <div>
-                  <label className="text-sm text-gray-500 dark:text-deep-300">Preparation Duration (minutes)</label>
-                  <input
-                    type="number"
-                    value={Math.round((editedTemplate.preparationDuration as number ?? 300) / 60)}
-                    onChange={(e) => updateField('preparationDuration', (parseInt(e.target.value) || 0) * 60)}
-                    className="w-full bg-gray-200 dark:bg-deep-600 border border-gray-300 dark:border-deep-500 rounded px-3 py-2 text-gray-900 dark:text-white"
-                    min="3"
-                    max="10"
-                  />
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm text-gray-500 dark:text-deep-300">Diaphragmatic Breathing (minutes)</label>
+                    <input
+                      type="number"
+                      value={Math.round((editedTemplate.diaphragmaticDuration ?? 180) / 60)}
+                      onChange={(e) => updateField('diaphragmaticDuration', (parseInt(e.target.value) || 0) * 60)}
+                      className="w-full bg-gray-200 dark:bg-deep-600 border border-gray-300 dark:border-deep-500 rounded px-3 py-2 text-gray-900 dark:text-white"
+                      min="1"
+                      max="10"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-gray-500 dark:text-deep-300">Box Breathing (minutes)</label>
+                    <input
+                      type="number"
+                      value={Math.round((editedTemplate.boxBreathingDuration ?? 120) / 60)}
+                      onChange={(e) => updateField('boxBreathingDuration', (parseInt(e.target.value) || 0) * 60)}
+                      className="w-full bg-gray-200 dark:bg-deep-600 border border-gray-300 dark:border-deep-500 rounded px-3 py-2 text-gray-900 dark:text-white"
+                      min="1"
+                      max="10"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="text-sm text-gray-500 dark:text-deep-300">Rest Pattern (seconds, comma-separated)</label>
@@ -595,6 +621,11 @@ function TemplateEditorModal(): React.ReactElement | null {
             >
               Save Settings
             </button>
+            {editingSessionType && savedEdits[editingSessionType] && (
+              <button onClick={handleReset} className="btn-secondary flex-1">
+                Reset to defaults
+              </button>
+            )}
             <button
               onClick={handleClose}
               className="btn-secondary flex-1"

@@ -44,7 +44,7 @@ A comprehensive desktop application for freediving and breath-hold training, bui
 
 #### 🧘 **Mental & Technical Training**
 - **Breath Control**: Advanced breathing techniques including diaphragmatic, alternate nostril, and box breathing
-- **Mental + Technique**: Visualization, mindfulness, and progressive relaxation for mental preparation. The visualisation (a calm dive, from the surface to the bottom plate and back) and the muscle relaxation are narrated, and the line being spoken is shown on screen
+- **Mental + Technique**: Visualization, mindfulness, and progressive relaxation for mental preparation. The visualisation (a calm dive, from the surface to the bottom plate and back), the mindfulness breathing and the muscle relaxation are narrated, and the line being spoken is shown on screen
 
 #### 🧘‍♀️ **Recovery & Flexibility**
 - **Recovery & Flexibility**: Stretching and recovery sessions for complete training
@@ -70,6 +70,7 @@ A comprehensive desktop application for freediving and breath-hold training, bui
 
 ### 🔊 Audio Cues
 - **Spoken Voice Cues**: A recorded voice announces each phase as it starts and ends, every full minute and the end of the session ("Begin comfortable hold, three out of seven", "One minute", "Session complete. Well done."). Every sentence the built-in sessions can say is recorded in advance, so the voice is the same on every device and works offline. Phrases with no recording, such as the phase names of your own custom sessions, use your device's voice, which you can choose in Settings.
+- **Screen Stays On**: During a session the screen is kept awake, so a phone doesn't lock in the middle of a hold.
 - **Countdown**: The last five seconds of each phase are counted down, one number on each second
 - **Synthesised Chimes**: Singing bowl, rising/falling chimes, gentle bell, and completion fanfare available as alternatives — all generated in-browser, no downloads
 - **Per-Cue Volume**: Independent volume slider for every cue point
@@ -100,12 +101,12 @@ A comprehensive desktop application for freediving and breath-hold training, bui
 ### Settings – Session Templates & Custom Sessions
 <img src="at4.png" alt="Settings: session templates" width="600" />
 
-*Lower on the Settings page: the full session-template library where you can fine-tune parameters for every built-in session type, plus a Custom Sessions panel for creating your own from scratch.*
+*Lower on the Settings page: the full session-template library where you can fine-tune parameters for every built-in session type (your changes are saved to your profile and can be reset to the defaults), plus a Custom Sessions panel for creating your own from scratch.*
 
 ### Progress Tracking
 <img src="at5.png" alt="Progress Tracking" width="600" />
 
-*Progress dashboard with completion rate, best max-hold, day streak, max-hold trend chart, weekly volume bars, and personal records. Export to CSV or PDF for offline review.*
+*Progress dashboard with completion rate, best max-hold, day streak, max-hold trend chart, weekly volume bars, personal records and a session history where you can add notes and correct a max hold. Export to CSV or PDF for offline review.*
 
 ## 🚀 Installation
 
@@ -249,7 +250,7 @@ npm run dist-all
 
 ##### Mental + Technique 🧘
 - **Purpose**: Develop mental preparation and visualization skills
-- **Structure**: Narrated guided visualization of a dive, mindfulness, narrated progressive muscle relaxation, then two holds at 60% of max
+- **Structure**: Narrated guided visualization of a dive, narrated mindfulness, narrated progressive muscle relaxation, then two holds at 60% of max
 - **Components**:
   - 15 minutes guided visualization
   - 10 minutes mindfulness practice

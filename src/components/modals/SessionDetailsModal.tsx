@@ -1,10 +1,10 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { Session, Phase } from '../../types';
-import { parseSessionPhases } from '../../utils/sessionParsers';
-import { useSessions } from '../../context/AppContext';
+import { parseCustomSession, parseSessionPhases } from '../../utils/sessionParsers';
+import { useAppContext, useSessions } from '../../context/AppContext';
 import { formatTime, recentBestHold, todayISO } from '../../utils/trainingLogic';
-import { SESSION_TEMPLATES } from '../../config/sessionTemplates';
+import useSessionTemplates from '../../hooks/useSessionTemplates';
 import { getPhaseIcon, getExerciseTypeFromPhase } from '../../utils/phaseUtils';
 import ModalShell from '../ModalShell';
 
@@ -17,7 +17,14 @@ interface SessionDetailsModalProps {
 
 const SessionDetailsModal: React.FC<SessionDetailsModalProps> = ({ session, onClose, currentMaxHold, onShowInstructions }) => {
   const { sessions } = useSessions();
-  const recentMaxHold = recentBestHold(sessions || [], todayISO(), SESSION_TEMPLATES['Gentle Re-entry']?.recentMaxHoldDays || 14);
+  const templates = useSessionTemplates();
+  const { state } = useAppContext();
+  const customSessions = state.profiles[state.currentProfile]?.customSessions || {};
+  const phasesFor = (s: Session): Phase[] =>
+    customSessions[s.focus]
+      ? parseCustomSession(customSessions[s.focus], currentMaxHold || 240)
+      : parseSessionPhases(s.focus, templates[s.focus] || {}, currentMaxHold || 240, { recentMaxHold });
+  const recentMaxHold = recentBestHold(sessions || [], todayISO(), templates['Gentle Re-entry']?.recentMaxHoldDays || 14);
   return (
     <ModalShell
       isOpen={!!session}
@@ -50,7 +57,7 @@ const SessionDetailsModal: React.FC<SessionDetailsModalProps> = ({ session, onCl
 
             <div className="space-y-2">
               <h3 className="font-medium text-gray-900 dark:text-white mb-3">Session Phases:</h3>
-              {parseSessionPhases(session.focus, SESSION_TEMPLATES[session.focus] || {}, currentMaxHold || 240, { recentMaxHold }).map((phase: Phase, index: number) => (
+              {phasesFor(session).map((phase: Phase, index: number) => (
                 <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-deep-800/50 rounded-lg">
                   <span className="text-lg">{getPhaseIcon(phase.type)}</span>
                   <div className="flex-1">
@@ -92,7 +99,7 @@ const SessionDetailsModal: React.FC<SessionDetailsModalProps> = ({ session, onCl
               <div className="text-sm text-gray-500 dark:text-deep-300">
                 <p><strong>Total Session Time:</strong> {
                   formatTime(
-                    parseSessionPhases(session.focus, SESSION_TEMPLATES[session.focus] || {}, currentMaxHold || 240, { recentMaxHold })
+                    phasesFor(session)
                       .reduce((total: number, phase: Phase) => total + phase.duration, 0)
                   )
                 }</p>

@@ -1,5 +1,5 @@
 import { Session } from '../types';
-import { formatTime } from './trainingLogic';
+import { formatTime, todayISO } from './trainingLogic';
 
 export function exportToCSV(sessions: Session[]): void {
   const headers = ['Date', 'Day', 'Focus', 'Completed', 'Max Hold (s)', 'Max Hold (formatted)', 'Session Time (s)', 'First Contractions (s)', 'Notes'];
@@ -20,7 +20,7 @@ export function exportToCSV(sessions: Session[]): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `apnea-training-${new Date().toISOString().split('T')[0]}.csv`;
+  link.download = `apnea-training-${todayISO()}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }

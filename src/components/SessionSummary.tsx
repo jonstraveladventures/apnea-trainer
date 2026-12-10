@@ -1,5 +1,6 @@
-import React from 'react';
-import { formatTime } from '../utils/trainingLogic';
+import React, { useState } from 'react';
+import { formatTime, todayISO } from '../utils/trainingLogic';
+import { useAppContext } from '../context/AppContext';
 import { holdLabel } from '../utils/phaseUtils';
 import { SessionSummary as SessionSummaryType } from '../types';
 
@@ -16,9 +17,22 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
   onResetTimer,
   onResetSessionCompletion
 }) => {
+  const { state, actions } = useAppContext();
+  const todaySession = state.sessions.find((s) => s.date === todayISO());
+  const [note, setNote] = useState<string>('');
+  const [saved, setSaved] = useState<boolean>(false);
+
   if (!sessionCompleted || !sessionSummary) {
     return null;
   }
+
+  const saveNote = () => {
+    if (!todaySession || !note.trim()) return;
+    const notes = todaySession.notes ? `${todaySession.notes}\n${note.trim()}` : note.trim();
+    actions.updateSession(todaySession.date, { notes });
+    setNote('');
+    setSaved(true);
+  };
 
   return (
     <div className="mb-6 p-4 bg-green-900/20 border border-green-700 rounded-lg">
@@ -48,6 +62,26 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
             </div>
           ) : null}
         </div>
+        {todaySession && (
+          <div className="mt-4 max-w-md mx-auto text-left">
+            <label className="block text-xs text-gray-500 dark:text-deep-300">
+              Add a note to today's session
+              <textarea
+                value={note}
+                onChange={(e) => { setNote(e.target.value); setSaved(false); }}
+                rows={2}
+                placeholder="How did it feel? Contractions, sleep, anything unusual"
+                className="input-field mt-1 w-full block"
+              />
+            </label>
+            <div className="mt-2 flex items-center gap-3">
+              <button onClick={saveNote} disabled={!note.trim()} className="btn-secondary text-xs disabled:opacity-50">
+                Save note
+              </button>
+              {saved && <span className="text-xs text-green-500">Saved. You can edit it under Progress.</span>}
+            </div>
+          </div>
+        )}
         <div className="flex gap-2 justify-center mt-3">
           <button
             onClick={onResetTimer}

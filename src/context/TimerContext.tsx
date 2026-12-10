@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useReducer } from 'react';
-import { parseSessionPhases as parseSessionPhasesFromUtils } from '../utils/sessionParsers';
+import { parseCustomSession, parseSessionPhases as parseSessionPhasesFromUtils } from '../utils/sessionParsers';
 import { SESSION_TEMPLATES } from '../config/sessionTemplates';
-import { formatTime } from '../utils/trainingLogic';
 import {
   TimerState,
   Phase,
@@ -450,51 +449,7 @@ export const TimerProvider = ({ children }: { children: React.ReactNode }) => {
       parseSessionPhases: (focus: string, maxHoldSeconds: number, customSessions: CustomSessions = {}): Phase[] => {
         // Check if this is a custom session
         if (customSessions && customSessions[focus]) {
-          const customSession = customSessions[focus];
-          const phases: Phase[] = [];
-
-          // Add stretch confirmation and tidal breathing if enabled
-          if (customSession.stretchConfirmation) {
-            phases.push({
-              type: 'stretch_confirmation',
-              duration: 0,
-              description: 'Stretch Confirmation',
-              instructions: 'Please confirm that you have stretched and are in a comfortable position.'
-            });
-          }
-
-          if (customSession.tidalBreathingDuration) {
-            phases.push({
-              type: 'tidal_breathing',
-              duration: customSession.tidalBreathingDuration,
-              description: `Tidal Breathing (${formatTime(customSession.tidalBreathingDuration)})`,
-              isTidalBreathing: true,
-              instructions: 'Breathe naturally and rhythmically to prepare your body.'
-            });
-          }
-
-          // Add custom phases
-          customSession.phases.forEach((phase, index) => {
-            let duration = phase.duration;
-
-            // Calculate duration based on type
-            if (phase.durationType === 'progressive' && index > 0) {
-              // This would need to be calculated based on previous phase
-              // For now, use the progressive change value
-              duration = phase.progressiveChange;
-            } else if (phase.durationType === 'maxHold' && maxHoldSeconds) {
-              duration = Math.round((phase.maxHoldPercentage / 100) * maxHoldSeconds);
-            }
-
-            phases.push({
-              type: phase.type,
-              duration: duration,
-              description: phase.description || `${phase.type.charAt(0).toUpperCase() + phase.type.slice(1)} Phase`,
-              instructions: phase.instructions || `Complete the ${phase.type} phase.`
-            });
-          });
-
-          return phases;
+          return parseCustomSession(customSessions[focus], maxHoldSeconds);
         }
 
         // Use the modular session parser for built-in session types

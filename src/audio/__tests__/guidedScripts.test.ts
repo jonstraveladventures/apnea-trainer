@@ -56,11 +56,15 @@ describe('guided narration', () => {
     }
   });
 
-  it('narrates the visualisation and the muscle relaxation of Mental + Technique', () => {
+  it('narrates the visualisation, mindfulness and muscle relaxation of Mental + Technique', () => {
     const phases = parseSessionPhases('Mental + Technique', SESSION_TEMPLATES['Mental + Technique'], 240);
     const guided = phases.filter((p) => guideOf(p)).map((p) => [p.description.replace(/ \(.*/, ''), guideOf(p)]);
-    expect(guided).toEqual([['Guided Visualization', 'visualization'], ['Progressive Muscle Relaxation', 'relaxation']]);
-    const mindfulness = phases.find((p) => p.description.startsWith('Mindfulness'));
-    expect(phaseNarration(mindfulness)).toEqual([]);
+    expect(guided).toEqual([
+      ['Guided Visualization', 'visualization'],
+      ['Mindfulness Breathing', 'mindfulness'],
+      ['Progressive Muscle Relaxation', 'relaxation'],
+    ]);
+    const holds = phases.filter((p) => p.type === 'hold');
+    expect(holds.every((p) => phaseNarration(p).length === 0)).toBe(true);
   });
 });

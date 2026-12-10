@@ -7,6 +7,7 @@ import AudioSettings from './AudioSettings';
 import { DEFAULT_AUDIO_PREFERENCES } from '../hooks/useAudioCues';
 import { validateImportedTrainingData } from '../utils/profileValidation';
 import * as logger from '../utils/logger';
+import { todayISO } from '../utils/trainingLogic';
 
 const SettingsView: React.FC = () => {
   const { state, actions } = useAppContext();
@@ -77,7 +78,7 @@ const SettingsView: React.FC = () => {
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `apnea-training-data-${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `apnea-training-data-${todayISO()}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };

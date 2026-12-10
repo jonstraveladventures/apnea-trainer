@@ -8,7 +8,7 @@ import PhaseDisplay from './PhaseDisplay';
 import ControlButtons from './ControlButtons';
 import SessionSummary from './SessionSummary';
 import HeartRatePanel from './HeartRatePanel';
-import { parseSessionPhases as parseSessionPhasesFromUtils } from '../utils/sessionParsers';
+import { parseCustomSession, parseSessionPhases as parseSessionPhasesFromUtils } from '../utils/sessionParsers';
 import { useTimerContext } from '../context/TimerContext';
 import { getExerciseTypeFromPhase, getPhaseGuidance, getTimerColor } from '../utils/phaseUtils';
 import { exerciseInstructions } from '../utils/exerciseInstructions';
@@ -19,6 +19,7 @@ import { useAppContext } from '../context/AppContext';
 import { DEFAULT_AUDIO_PREFERENCES } from '../hooks/useAudioCues';
 import { Session, Phase, CustomSessions, SessionTemplates, AudioPreferences, ContractionMark } from '../types';
 import ModalShell from './ModalShell';
+import useWakeLock from '../hooks/useWakeLock';
 
 interface TimerProps {
   /** False while another page is showing; the Timer stays mounted so a session keeps running. */
@@ -46,6 +47,9 @@ const Timer: React.FC<TimerProps> = ({ isVisible = true, onSessionComplete, toda
     sessionTemplates, contractions
   } = timerState;
 
+  // Keep the screen on from the start of a session to its end, pauses included.
+  useWakeLock(isSessionActive && !sessionCompleted);
+
   // ---- Local UI state ----
   const [showMaxHoldModal, setShowMaxHoldModal] = useState<boolean>(false);
   const [audioEnabled, setAudioEnabledLocal] = useState<boolean>(true);
@@ -66,49 +70,7 @@ const Timer: React.FC<TimerProps> = ({ isVisible = true, onSessionComplete, toda
   const parseSessionPhases = (focus: string, maxHoldSeconds: number): Phase[] => {
     // Check if this is a custom session
     if (customSessions && customSessions[focus]) {
-      const customSession = customSessions[focus];
-      const phases: Phase[] = [];
-
-      // Add stretch confirmation and tidal breathing if enabled
-      if (customSession.stretchConfirmation) {
-          phases.push({
-          type: 'stretch_confirmation',
-          duration: 0,
-          description: 'Stretch Confirmation',
-          instructions: 'Please confirm that you have stretched and are in a comfortable position.'
-        });
-      }
-
-      if (customSession.tidalBreathingDuration) {
-        phases.push({
-          type: 'tidal_breathing',
-          duration: customSession.tidalBreathingDuration,
-          description: `Tidal Breathing (${formatTime(customSession.tidalBreathingDuration)})`,
-          isTidalBreathing: true,
-          instructions: 'Breathe naturally and rhythmically to prepare your body.'
-        });
-      }
-
-      // Add custom phases
-      customSession.phases.forEach((phase, index) => {
-        let duration = phase.duration;
-
-        // Calculate duration based on type
-        if (phase.durationType === 'progressive' && index > 0) {
-          duration = phase.progressiveChange;
-        } else if (phase.durationType === 'maxHold' && maxHoldSeconds) {
-          duration = Math.round((phase.maxHoldPercentage / 100) * maxHoldSeconds);
-        }
-
-          phases.push({
-          type: phase.type,
-          duration: duration,
-          description: phase.description || `${phase.type.charAt(0).toUpperCase() + phase.type.slice(1)} Phase`,
-          instructions: phase.instructions || `Complete the ${phase.type} phase.`
-        });
-      });
-
-      return phases;
+      return parseCustomSession(customSessions[focus], maxHoldSeconds);
     }
 
     // Use the modular session parser for built-in session types

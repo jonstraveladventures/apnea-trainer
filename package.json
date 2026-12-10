@@ -49,7 +49,8 @@
     "appId": "com.apneatrainer.app",
     "productName": "Apnea Trainer",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "public"
     },
     "files": [
       "build/**/*",
@@ -58,15 +59,15 @@
     ],
     "mac": {
       "category": "public.app-category.sports",
-      "icon": "public/icon.icns"
+      "icon": "public/icon-512.png"
     },
     "win": {
       "target": "nsis",
-      "icon": "public/icon.ico"
+      "icon": "public/icon-512.png"
     },
     "linux": {
       "target": "AppImage",
-      "icon": "public/icon.png"
+      "icon": "public/icon-512.png"
     }
   },
   "browserslist": {

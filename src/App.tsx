@@ -2,6 +2,8 @@ import React, { useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useAppContext } from './context/AppContext';
+import { useTimerContext } from './context/TimerContext';
+import useSessionTemplates from './hooks/useSessionTemplates';
 import Timer from './components/Timer';
 import ProgressChart from './components/ProgressChart';
 import WeekPlan from './components/WeekPlan';
@@ -32,6 +34,12 @@ const OnboardingModal = lazy(() => import('./components/modals/OnboardingModal')
 function App() {
   // ---- All state now comes from AppContext ----
   const { state, actions } = useAppContext();
+  const { actions: timerActions } = useTimerContext();
+  const sessionTemplates = useSessionTemplates();
+  // The timer builds sessions from the profile's templates, edits included.
+  useEffect(() => {
+    timerActions.setSessionTemplates(sessionTemplates);
+  }, [sessionTemplates]);
   const {
     sessions, currentMaxHold, isLoading,
     currentProfile, profiles,
@@ -77,6 +85,20 @@ function App() {
         });
         actions.updateProfile(currentProfile, { currentMaxHold: latestMaxHold });
       }
+    }
+  };
+
+  /** A correction from the session history: a note, or a max hold entered by hand. */
+  const handleSessionEdit = (date: string, changes: Pick<Session, 'notes' | 'actualMaxHold'>) => {
+    actions.updateSession(date, changes);
+    const before = sessions.find((s: Session) => s.date === date);
+    if (!before || before.actualMaxHold === changes.actualMaxHold) return;
+    // When no later session has a max hold, the profile's max hold follows this correction.
+    if (sessions.some((s: Session) => s.date > date && s.actualMaxHold)) return;
+    const latest = getLatestMaxHold(sessions.map((s: Session) => (s.date === date ? { ...s, ...changes } : s)));
+    if (latest) {
+      actions.setCurrentMaxHold(latest);
+      actions.updateProfile(currentProfile, { currentMaxHold: latest });
     }
   };
 
@@ -224,7 +246,7 @@ function App() {
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `apnea-training-data-${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `apnea-training-data-${todayISO()}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -425,7 +447,7 @@ function App() {
           <Route path="/progress" element={
             <ErrorBoundary fallbackTitle="Progress chart error">
               <div className="max-w-6xl mx-auto">
-                <ProgressChart sessions={sessions} />
+                <ProgressChart sessions={sessions} onEditSession={handleSessionEdit} />
               </div>
             </ErrorBoundary>
           } />

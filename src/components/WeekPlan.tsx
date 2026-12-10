@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -23,9 +23,10 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { getAllSessionTypes, SESSION_CATEGORIES, SESSION_TEMPLATES } from '../config/sessionTemplates';
+import { getAllSessionTypes, SESSION_CATEGORIES } from '../config/sessionTemplates';
+import useSessionTemplates from '../hooks/useSessionTemplates';
 import { exerciseInstructions } from '../utils/exerciseInstructions';
-import { parseSessionPhases } from '../utils/sessionParsers';
+import { parseSessionPhases, parseCustomSession } from '../utils/sessionParsers';
 import { holdLabel, isHoldPhase } from '../utils/phaseUtils';
 import { formatTime, recentBestHold, todayISO } from '../utils/trainingLogic';
 import { Session, ExerciseInstruction, CustomSessions, Phase } from '../types';
@@ -119,7 +120,8 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
 
   const sessionTypes = [...getAllSessionTypes(), ...Object.keys(customSessions || {})];
   const today = todayISO();
-  const recentMaxHold = recentBestHold(sessions, today, SESSION_TEMPLATES['Gentle Re-entry']?.recentMaxHoldDays || 14);
+  const templates = useSessionTemplates();
+  const recentMaxHold = recentBestHold(sessions, today, templates['Gentle Re-entry']?.recentMaxHoldDays || 14);
 
   const days: DayInfo[] = Array.from({ length: 7 }, (_, i) => {
     const d = dayjs().add(i, 'day');
@@ -130,7 +132,8 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
 
   /** The phases a built-in session type will run today, as the timer builds them. */
   const phasesOf = (type: string): Phase[] => {
-    const template = SESSION_TEMPLATES[type];
+    if (customSessions[type]) return parseCustomSession(customSessions[type], currentMaxHold || 240);
+    const template = templates[type];
     return template ? parseSessionPhases(type, template, currentMaxHold || 240, { recentMaxHold }) : [];
   };
 
@@ -198,7 +201,7 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
                 <TypePicker date={todayDay.date} type={todaySession.focus} sessionTypes={sessionTypes} onPick={changeType} phases={phasesOf(todaySession.focus)} large />
                 <div className="mt-1 text-sm text-gray-500 dark:text-deep-300">
                   <span className={accentOf(todaySession.focus).text}>{categoryOf(todaySession.focus) || 'Custom session'}</span>
-                  {summaryOf(todaySession.focus) && <> · {summaryOf(todaySession.focus)}</>}
+                  {summaryOf(todaySession.focus) && <> · <RoutineToggle summary={summaryOf(todaySession.focus)} phases={phasesOf(todaySession.focus)} /></>}
                 </div>
               </div>
             </div>
@@ -256,7 +259,7 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
                       <TypePicker date={day.date} type={session.focus} sessionTypes={sessionTypes} onPick={changeType} phases={phasesOf(session.focus)} done={session.completed} />
                       <div className="mt-0.5 text-xs text-gray-500 dark:text-deep-400">
                         <span className={accent.text}>{categoryOf(session.focus) || 'Custom session'}</span>
-                        {summaryOf(session.focus) && <> · {summaryOf(session.focus)}</>}
+                        {summaryOf(session.focus) && <> · <RoutineToggle summary={summaryOf(session.focus)} phases={phasesOf(session.focus)} /></>}
                       </div>
                     </div>
                   </div>
@@ -323,14 +326,45 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
   );
 };
 
+/** The session's length and holds; a tap or click shows the whole routine (for phones, which can't hover). */
+const RoutineToggle: React.FC<{ summary: string; phases: Phase[] }> = ({ summary, phases }) => {
+  const [open, setOpen] = useState<boolean>(false);
+  const ref = React.useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  return (
+    <span ref={ref} className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="underline decoration-dotted underline-offset-2 hover:text-ocean-600 dark:hover:text-ocean-400"
+      >
+        {summary}
+      </button>
+      {open && phases.length > 0 && <RoutinePopup phases={phases} above={false} open />}
+    </span>
+  );
+};
+
 /** The whole routine of a session, phase by phase, shown while the pointer is on its name. */
-const RoutinePopup: React.FC<{ phases: Phase[]; above: boolean }> = ({ phases, above }) => {
+const RoutinePopup: React.FC<{ phases: Phase[]; above: boolean; open?: boolean }> = ({ phases, above, open }) => {
   const total = phases.reduce((t, p) => t + Math.max(p.duration, 0), 0);
   const openEnded = phases.some((p) => p.duration <= 0 && p.type === 'max_hold');
   return (
     <div
       role="tooltip"
-      className={`pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-opacity delay-150 absolute z-30 left-0 ${above ? 'bottom-full mb-2' : 'top-full mt-2'} w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 dark:border-deep-600 bg-white dark:bg-deep-900 shadow-xl p-3 text-xs`}
+      className={`pointer-events-none ${open ? 'visible opacity-100' : 'invisible opacity-0 group-hover:visible group-hover:opacity-100 delay-150'} transition-opacity absolute z-30 left-0 ${above ? 'bottom-full mb-2' : 'top-full mt-2'} w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 dark:border-deep-600 bg-white dark:bg-deep-900 shadow-xl p-3 text-xs`}
     >
       <ol className="space-y-0.5">
         {phases.map((p, i) => {

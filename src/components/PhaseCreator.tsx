@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CustomPhase, DurationType } from '../types';
 
 interface PhaseData {
@@ -29,6 +29,14 @@ const PhaseCreator: React.FC<PhaseCreatorProps> = ({ phaseType, onCreate, onCanc
     instructions: ''
   });
 
+  // A progressive phase steps from the previous phase of its type, so it needs one.
+  const hasPreviousPhase = existingPhases.some(phase => phase.type === phaseType);
+  useEffect(() => {
+    if (!hasPreviousPhase && phaseData.durationType === 'progressive') {
+      setPhaseData(prev => ({ ...prev, durationType: 'fixed' }));
+    }
+  }, [hasPreviousPhase, phaseData.durationType]);
+
   const handleNumberChange = (field: keyof PhaseData, value: string) => {
     if (value === '') {
       setPhaseData(prev => ({ ...prev, [field]: '' }));
@@ -46,10 +54,10 @@ const PhaseCreator: React.FC<PhaseCreatorProps> = ({ phaseType, onCreate, onCanc
     // Ensure all required fields have valid values
     const validatedData: Omit<CustomPhase, 'id'> = {
       type: phaseData.type,
-      duration: phaseData.duration || 60,
+      duration: phaseData.duration === '' ? 60 : phaseData.duration,
       durationType: phaseData.durationType,
-      progressiveChange: phaseData.progressiveChange || 10,
-      maxHoldPercentage: phaseData.maxHoldPercentage || 50,
+      progressiveChange: phaseData.progressiveChange === '' ? 10 : phaseData.progressiveChange,
+      maxHoldPercentage: phaseData.maxHoldPercentage === '' ? 50 : phaseData.maxHoldPercentage,
       description: phaseData.description,
       instructions: phaseData.instructions
     };
@@ -58,15 +66,6 @@ const PhaseCreator: React.FC<PhaseCreatorProps> = ({ phaseType, onCreate, onCanc
   };
 
   const getPhaseFields = (): React.ReactNode => {
-    // Check if there are previous phases of the same type
-    const previousPhasesOfSameType = existingPhases.filter(phase => phase.type === phaseType);
-    const hasPreviousPhase = previousPhasesOfSameType.length > 0;
-
-    // If no previous phase and current duration type is progressive, reset to fixed
-    if (!hasPreviousPhase && phaseData.durationType === 'progressive') {
-      setPhaseData(prev => ({ ...prev, durationType: 'fixed' }));
-    }
-
     // Shared duration type fields
     const renderDurationFields = (): React.ReactNode => (
       <>
@@ -104,7 +103,7 @@ const PhaseCreator: React.FC<PhaseCreatorProps> = ({ phaseType, onCreate, onCanc
             <input
               type="number"
               value={phaseData.progressiveChange}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPhaseData(prev => ({ ...prev, progressiveChange: parseInt(e.target.value) || 0 }))}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleNumberChange('progressiveChange', e.target.value)}
               className="w-full bg-white dark:bg-deep-700 border border-gray-300 dark:border-deep-600 rounded px-3 py-2 text-gray-900 dark:text-white"
               placeholder="e.g., 10 to add 10s, -5 to subtract 5s"
             />

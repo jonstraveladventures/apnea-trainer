@@ -1,4 +1,4 @@
-import { Phase, SessionTemplate } from '../types/index';
+import { CustomSession, Phase, SessionTemplate } from '../types/index';
 import { formatTime } from './trainingLogic';
 
 // Helper function to add common phases (stretch confirmation, tidal breathing, cooldown)
@@ -218,6 +218,7 @@ export const parseMentalTechnique = (template: SessionTemplate, maxHoldSeconds: 
   });
   phases.push({
     type: 'breathing',
+    guide: 'mindfulness',
     duration: mentalTemplate.mindfulnessDuration || 600,
     description: `Mindfulness Breathing (${formatTime(mentalTemplate.mindfulnessDuration || 600)})`
   });
@@ -403,13 +404,13 @@ export const parseComfortableCo2Training = (template: SessionTemplate, maxHoldSe
   phases.push({
     type: 'breathing',
     duration: template.diaphragmaticDuration || 180,
-    description: 'Diaphragmatic Breathing (3 min)',
+    description: `Diaphragmatic Breathing (${formatTime(template.diaphragmaticDuration || 180)})`,
     isComfortablePreparation: true
   });
   phases.push({
     type: 'box',
     duration: template.boxBreathingDuration || 120,
-    description: 'Box Breathing (2 min)',
+    description: `Box Breathing (${formatTime(template.boxBreathingDuration || 120)})`,
     isComfortablePreparation: true
   });
 
@@ -417,20 +418,23 @@ export const parseComfortableCo2Training = (template: SessionTemplate, maxHoldSe
   const comfortableHoldDuration = Math.round(maxHoldSeconds * (template.holdPercentage || 40) / 100);
   const restPattern = template.restPattern || [120, 105, 90, 75, 60, 75, 90];
 
-  for (let i = 0; i < (template.holdCount || 7); i++) {
+  const rounds = template.holdCount || 7;
+  for (let i = 0; i < rounds; i++) {
     phases.push({
       type: 'hold',
       duration: comfortableHoldDuration,
-      description: `Comfortable Hold ${i + 1}/7 (${formatTime(comfortableHoldDuration)})`,
+      description: `Comfortable Hold ${i + 1}/${rounds} (${formatTime(comfortableHoldDuration)})`,
       isComfortableCo2: true,
       stopAtContractions: true
     });
 
-    if (i < (template.holdCount || 7) - 1) {
+    if (i < rounds - 1) {
+      // More rounds than rests in the pattern repeat its last rest.
+      const rest = restPattern[Math.min(i, restPattern.length - 1)] ?? 90;
       phases.push({
         type: 'rest',
-        duration: restPattern[i],
-        description: `Rest ${i + 1}/6 (${formatTime(restPattern[i])})`,
+        duration: rest,
+        description: `Rest ${i + 1}/${rounds - 1} (${formatTime(rest)})`,
         isComfortableCo2: true
       });
     }
@@ -578,5 +582,53 @@ export const parseSessionPhases = (
     phases = addCooldownPhase(phases);
   }
 
+  return phases;
+};
+
+/** Shortest phase a progressive step can bring a custom phase down to, in seconds. */
+export const MIN_PROGRESSIVE_DURATION = 5;
+
+/**
+ * The phases of a session the user built. A "progressive" phase is the
+ * previous phase of the same type plus its change (for example 10 s longer
+ * each time), never shorter than five seconds; a "maxHold" phase is a share
+ * of the max hold.
+ */
+export const parseCustomSession = (session: CustomSession, maxHoldSeconds: number): Phase[] => {
+  const phases: Phase[] = [];
+  if (session.stretchConfirmation) {
+    phases.push({
+      type: 'stretch_confirmation',
+      duration: 0,
+      description: 'Stretch Confirmation',
+      instructions: 'Please confirm that you have stretched and are in a comfortable position.'
+    });
+  }
+  if (session.tidalBreathingDuration) {
+    phases.push({
+      type: 'tidal_breathing',
+      duration: session.tidalBreathingDuration,
+      description: `Tidal Breathing (${formatTime(session.tidalBreathingDuration)})`,
+      isTidalBreathing: true,
+      instructions: 'Breathe naturally and rhythmically to prepare your body.'
+    });
+  }
+
+  const lastOfType: Record<string, number> = {};
+  for (const phase of session.phases || []) {
+    let duration = phase.duration;
+    if (phase.durationType === 'progressive' && lastOfType[phase.type] !== undefined) {
+      duration = Math.max(MIN_PROGRESSIVE_DURATION, lastOfType[phase.type] + (phase.progressiveChange || 0));
+    } else if (phase.durationType === 'maxHold' && maxHoldSeconds) {
+      duration = Math.round(((phase.maxHoldPercentage ?? 0) / 100) * maxHoldSeconds);
+    }
+    lastOfType[phase.type] = duration;
+    phases.push({
+      type: phase.type,
+      duration,
+      description: phase.description || `${phase.type.charAt(0).toUpperCase() + phase.type.slice(1)} Phase`,
+      instructions: phase.instructions || `Complete the ${phase.type} phase.`
+    });
+  }
   return phases;
 };
