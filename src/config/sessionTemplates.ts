@@ -87,6 +87,12 @@ export const SESSION_TEMPLATES: SessionTemplates = {
     boxBreathingDuration: 300, // 5 minutes box breathing
     recoveryDuration: 180
   },
+  'Gentle Re-entry': {
+    stretchConfirmation: false,
+    tidalBreathingDuration: 180, // 3 minutes relaxed breathing first
+    holdDurations: [30, 45, 60, 60, 75, 90], // fixed holds in seconds, independent of max hold
+    restDuration: 120 // 2 minutes of recovery breathing between holds
+  },
   'Comfortable CO₂ Training': {
     stretchConfirmation: true,
     preparationDuration: 300, // 5 minutes preparation
@@ -102,6 +108,7 @@ export const SESSION_TEMPLATES: SessionTemplates = {
 // Session categories for organization
 export const SESSION_CATEGORIES: Record<string, string[]> = {
   'CO₂ Training': [
+    'Gentle Re-entry',
     'Comfortable CO₂ Training',
     'Traditional CO₂ Tables',
     'Advanced CO₂ Table',

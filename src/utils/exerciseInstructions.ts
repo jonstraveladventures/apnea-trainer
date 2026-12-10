@@ -152,6 +152,27 @@ export const exerciseInstructions: ExerciseInstructionsMap = {
       'This helps your body adapt to CO\u2082 buildup'
     ]
   },
+  'gentle_hold': {
+    title: 'Easy Hold',
+    description: 'A short, comfortable hold for returning to breath-hold training after a break',
+    steps: [
+      'Sit or lie down somewhere safe, never in water',
+      'Breathe out gently, then take a normal relaxed breath in, not a full one',
+      'Hold, keeping the face, jaw, shoulders and belly soft',
+      'End the hold early at the first contraction or any discomfort',
+      'There is no target to beat: the hold should feel easy all the way'
+    ]
+  },
+  'gentle_recovery': {
+    title: 'Recovery Breathing',
+    description: 'Recover fully before the next hold',
+    steps: [
+      'Take three recovery breaths: a quick inhale, a short pause, then exhale',
+      'Then breathe slowly and calmly, through the nose if you can',
+      'Make each exhale longer than the inhale',
+      'Let your heart rate settle before the next hold'
+    ]
+  },
   'comfortable_co2_training': {
     title: 'Comfortable CO\u2082 Training',
     description: 'Gradual CO\u2082 tolerance building without contractions',

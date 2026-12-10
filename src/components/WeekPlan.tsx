@@ -80,6 +80,7 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
   const getSessionIcon = (type: string): string => {
     switch (type) {
       case 'Comfortable CO₂ Training': return '\u{1F60C}';
+      case 'Gentle Re-entry': return '\u{1F33F}';
       case 'Breath Control': return '\u{1FAC1}';
       case 'O₂ Tolerance': return '\u{1FAC1}';
       case 'Mental + Technique': return '\u{1F9D8}';
@@ -95,6 +96,7 @@ const WeekPlan: React.FC<WeekPlanProps> = ({ sessions, onSessionUpdate, onAddCus
   const getSessionColor = (type: string): string => {
     switch (type) {
       case 'Comfortable CO₂ Training': return 'bg-indigo-900/30 border-indigo-700';
+      case 'Gentle Re-entry': return 'bg-emerald-900/30 border-emerald-700';
       case 'Breath Control': return 'bg-green-900/30 border-green-700';
       case 'O₂ Tolerance': return 'bg-purple-900/30 border-purple-700';
       case 'Mental + Technique': return 'bg-yellow-900/30 border-yellow-700';

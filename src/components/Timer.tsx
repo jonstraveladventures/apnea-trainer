@@ -7,6 +7,7 @@ import SessionPreview from './SessionPreview';
 import PhaseDisplay from './PhaseDisplay';
 import ControlButtons from './ControlButtons';
 import SessionSummary from './SessionSummary';
+import HeartRatePanel from './HeartRatePanel';
 import { parseSessionPhases as parseSessionPhasesFromUtils } from '../utils/sessionParsers';
 import { useTimerContext } from '../context/TimerContext';
 import { getExerciseTypeFromPhase, getPhaseGuidance, getTimerColor } from '../utils/phaseUtils';
@@ -190,6 +191,14 @@ const Timer: React.FC<TimerProps> = ({ isVisible = true, onSessionComplete, toda
           onStretchConfirm={timer.handleStretchConfirm}
           onMaxHoldComplete={timer.handleMaxHoldComplete}
           onPhaseTimeAdjust={timer.handlePhaseTimeAdjust}
+        />
+
+        {/* Live heart rate from a Bluetooth strap, recorded through the session */}
+        <HeartRatePanel
+          isSessionActive={isSessionActive}
+          currentPhase={currentPhase}
+          sessionPhases={sessionPhases}
+          focus={selectedSessionType || todaySession?.focus || ''}
         />
 
         {/* Session Completion Summary */}

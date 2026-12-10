@@ -27,6 +27,28 @@ function createWindow() {
   console.log('Loading URL:', startUrl);
   mainWindow.loadURL(startUrl);
 
+  // Web Bluetooth: Electron has no device chooser of its own, so pick the
+  // heart rate strap here. Chromium filters the scan to devices offering the
+  // Heart Rate service, and this event repeats as devices are found; take the
+  // first one, or give up after 20 seconds.
+  let bluetoothCallback = null;
+  let bluetoothTimeout = null;
+  mainWindow.webContents.on('select-bluetooth-device', (event, devices, callback) => {
+    event.preventDefault();
+    if (!bluetoothCallback) {
+      bluetoothCallback = callback;
+      bluetoothTimeout = setTimeout(() => {
+        if (bluetoothCallback) bluetoothCallback('');
+        bluetoothCallback = null;
+      }, 20000);
+    }
+    if (devices.length > 0 && bluetoothCallback) {
+      clearTimeout(bluetoothTimeout);
+      bluetoothCallback(devices[0].deviceId);
+      bluetoothCallback = null;
+    }
+  });
+
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
   });

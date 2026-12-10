@@ -142,6 +142,8 @@ export interface SessionTemplate {
   sideStretchDuration?: number;
   // Comfortable CO2
   restPattern?: number[];
+  // Gentle Re-entry
+  holdDurations?: number[];
   // Allow extra keys for future extensibility
   [key: string]: unknown;
 }

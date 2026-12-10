@@ -43,6 +43,8 @@ export const getExerciseTypeFromPhase = (phase: Phase): string | null => {
   if (phase.description.includes('Stretch')) return 'stretch_confirmation';
   if (phase.description.includes('CO₂ Tolerance')) return 'co2_tolerance_training';
   if (phase.description.includes('Comfortable Hold')) return 'comfortable_co2_training';
+  if (phase.description.includes('Easy Hold')) return 'gentle_hold';
+  if (phase.description.includes('Recovery Breathing')) return 'gentle_recovery';
   if (phase.isComfortablePreparation) return 'comfortable_preparation';
   if (phase.description.includes('Natural Tidal') || phase.description.includes('Slow-Exhale')) return 'comfortable_recovery';
   return null;
@@ -68,6 +70,8 @@ export const getPhaseGuidance = (phase: Phase): string => {
     'max_hold': 'Take 2-3 deep breaths to prepare, then take your final breath and hold. Stay completely relaxed.',
     'stretch_confirmation': 'Perform gentle stretches for your neck, shoulders, chest, and torso. Ensure you feel loose and ready.',
     'co2_tolerance_training': 'Take a normal breath and hold for the specified time. Focus on staying relaxed during the hold.',
+    'gentle_hold': 'Breathe out gently, take a normal relaxed breath in (not a full one) and hold. End the hold early at the first contraction or any discomfort.',
+    'gentle_recovery': 'Three recovery breaths first: a quick inhale, a short pause, then exhale. Then breathe slowly and calmly, with the exhale longer than the inhale.',
     'comfortable_co2_training': 'Take a normal, relaxed breath and hold. Stay completely relaxed and stop immediately if you feel contractions.',
     'comfortable_preparation': 'Start with diaphragmatic breathing to lower your heart rate, then practice box breathing to enter a calm state.',
     'comfortable_recovery': 'Begin with natural tidal breathing, then practice slow-exhale breathing to restore normal O₂/CO₂ balance.'

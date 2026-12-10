@@ -451,6 +451,34 @@ export const parseComfortableCo2Training = (template: SessionTemplate, maxHoldSe
   return phases;
 };
 
+// Gentle Re-entry: short fixed holds for returning after a break. The holds
+// don't depend on the max hold, so a stale or unknown max can't make them long.
+export const parseGentleReentry = (template: SessionTemplate, maxHoldSeconds: number): Phase[] => {
+  const phases: Phase[] = [];
+  const holds = template.holdDurations && template.holdDurations.length
+    ? template.holdDurations
+    : [30, 45, 60, 60, 75, 90];
+  const restDuration = template.restDuration || 120;
+
+  holds.forEach((holdTime, i) => {
+    phases.push({
+      type: 'hold',
+      duration: holdTime,
+      description: `Easy Hold ${i + 1}/${holds.length} (${formatTime(holdTime)})`,
+      stopAtContractions: true
+    });
+    if (i < holds.length - 1) {
+      phases.push({
+        type: 'rest',
+        duration: restDuration,
+        description: `Recovery Breathing ${i + 1}/${holds.length - 1} (${formatTime(restDuration)})`
+      });
+    }
+  });
+
+  return phases;
+};
+
 // Main parser function that routes to specific parsers
 export const parseSessionPhases = (sessionType: string, template: SessionTemplate, maxHoldSeconds: number): Phase[] => {
   let phases: Phase[] = [];
@@ -491,6 +519,9 @@ export const parseSessionPhases = (sessionType: string, template: SessionTemplat
       break;
     case 'Comfortable CO₂ Training':
       phases = [...phases, ...parseComfortableCo2Training(template, maxHoldSeconds)];
+      break;
+    case 'Gentle Re-entry':
+      phases = [...phases, ...parseGentleReentry(template, maxHoldSeconds)];
       break;
     default:
       phases.push({ type: 'hold', duration: 60, description: 'Default Hold' });
