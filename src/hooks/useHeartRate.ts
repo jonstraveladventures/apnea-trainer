@@ -29,7 +29,16 @@ export interface UseHeartRateReturn {
 
 const HEART_RATE_SERVICE = 'heart_rate';
 const HEART_RATE_MEASUREMENT = 'heart_rate_measurement';
-const MAX_RECONNECT_ATTEMPTS = 5;
+/** Give up on one connection attempt after this long: Chrome's connect can otherwise wait for ever. */
+const CONNECT_TIMEOUT_MS = 10000;
+/** A connected strap that sends nothing for this long is treated as dropped. */
+const STALL_MS = 8000;
+
+const withTimeout = <T,>(p: Promise<T>, ms: number): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timed out')), ms);
+    p.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+  });
 
 /** Parse a Heart Rate Measurement characteristic value (Bluetooth GATT 0x2A37). */
 export function parseHeartRateMeasurement(view: DataView): { bpm: number; rr: number[] } {
@@ -63,38 +72,54 @@ const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateRe
   const deviceRef = useRef<any>(null);
   const characteristicRef = useRef<any>(null);
   const manualDisconnectRef = useRef<boolean>(false);
+  const reconnectingRef = useRef<boolean>(false);
+  const lastDataRef = useRef<number>(0);
   const onReadingRef = useRef(onReading);
   onReadingRef.current = onReading;
 
   const handleValue = useCallback((event: any) => {
     const value: DataView | undefined = event?.target?.value;
     if (!value) return;
+    lastDataRef.current = Date.now();
     const { bpm: b, rr } = parseHeartRateMeasurement(value);
     if (b > 0) setBpm(b);
     if (onReadingRef.current && b > 0) onReadingRef.current({ at: Date.now(), bpm: b, rr });
   }, []);
 
   const subscribe = useCallback(async (device: any) => {
-    const server = await device.gatt.connect();
+    if (characteristicRef.current) {
+      characteristicRef.current.removeEventListener('characteristicvaluechanged', handleValue);
+      characteristicRef.current = null;
+    }
+    const server = await withTimeout<any>(device.gatt.connect(), CONNECT_TIMEOUT_MS);
     const service = await server.getPrimaryService(HEART_RATE_SERVICE);
     const characteristic = await service.getCharacteristic(HEART_RATE_MEASUREMENT);
     characteristic.addEventListener('characteristicvaluechanged', handleValue);
     await characteristic.startNotifications();
     characteristicRef.current = characteristic;
+    lastDataRef.current = Date.now();
   }, [handleValue]);
 
+  // Keep trying until the strap is back or the user presses Disconnect:
+  // the strap usually returns within seconds, but not always on the first try.
   const onDisconnected = useCallback(async () => {
     setBpm(null);
     if (manualDisconnectRef.current || !deviceRef.current) {
       setStatus('idle');
       return;
     }
+    if (reconnectingRef.current) return;
+    reconnectingRef.current = true;
     setStatus('reconnecting');
-    for (let attempt = 1; attempt <= MAX_RECONNECT_ATTEMPTS; attempt++) {
+    let attempt = 0;
+    while (!manualDisconnectRef.current && deviceRef.current) {
+      attempt += 1;
+      await new Promise((resolve) => setTimeout(resolve, Math.min(1000 * attempt, 5000)));
+      if (manualDisconnectRef.current || !deviceRef.current) break;
       try {
-        await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
-        if (manualDisconnectRef.current) return;
+        try { if (deviceRef.current.gatt.connected) deviceRef.current.gatt.disconnect(); } catch { /* ignore */ }
         await subscribe(deviceRef.current);
+        reconnectingRef.current = false;
         setStatus('connected');
         setError(null);
         return;
@@ -102,9 +127,21 @@ const useHeartRate = (onReading?: (r: HeartRateReading) => void): UseHeartRateRe
         // try again
       }
     }
-    setStatus('error');
-    setError('Lost the strap and could not reconnect. Press Connect to try again.');
+    reconnectingRef.current = false;
   }, [subscribe]);
+
+  // A link can stall without Chrome reporting a disconnect: if no reading has
+  // arrived for a while, drop it and reconnect.
+  useEffect(() => {
+    if (status !== 'connected') return undefined;
+    const id = setInterval(() => {
+      if (Date.now() - lastDataRef.current > STALL_MS) {
+        try { deviceRef.current?.gatt?.disconnect(); } catch { /* ignore */ }
+        onDisconnected();
+      }
+    }, 2000);
+    return () => clearInterval(id);
+  }, [status, onDisconnected]);
 
   const connect = useCallback(async () => {
     if (!supported) {

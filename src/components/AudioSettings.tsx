@@ -31,6 +31,10 @@ const CUE_LABELS: Record<AudioCueType, { title: string; description: string }> =
     title: 'Minute Mark',
     description: 'Spoken every full minute into a phase: "One minute", "Two minutes" and so on',
   },
+  upNext: {
+    title: 'Next Phase',
+    description: 'Fifteen seconds before each phase, says what comes next: "Two minute hold in fifteen seconds"',
+  },
 };
 
 const SOUND_OPTIONS: AudioSound[] = [
@@ -44,7 +48,7 @@ const SOUND_OPTIONS: AudioSound[] = [
   'none',
 ];
 
-const CUE_TYPES: AudioCueType[] = ['countdown', 'phaseStart', 'phaseEnd', 'sessionComplete', 'minuteMark'];
+const CUE_TYPES: AudioCueType[] = ['countdown', 'phaseStart', 'phaseEnd', 'sessionComplete', 'minuteMark', 'upNext'];
 
 /** Fallback config for cues that may be missing on legacy saved profiles. */
 const DEFAULT_CONFIG: Record<AudioCueType, AudioCueConfig> = {
@@ -53,6 +57,7 @@ const DEFAULT_CONFIG: Record<AudioCueType, AudioCueConfig> = {
   phaseEnd: { enabled: true, sound: 'singing-bowl' },
   sessionComplete: { enabled: true, sound: 'voice' },
   minuteMark: { enabled: true, sound: 'voice' },
+  upNext: { enabled: true, sound: 'voice' },
 };
 
 const AudioSettings: React.FC<AudioSettingsProps> = ({ preferences, onSave }) => {
@@ -101,6 +106,7 @@ const AudioSettings: React.FC<AudioSettingsProps> = ({ preferences, onSave }) =>
     const sampleContext = {
       phaseDescription: 'diaphragmatic breathing',
       minutes: 1,
+      ...(cueType === 'upNext' ? { phaseDescription: 'Easy Hold 5/7 (02:00)', phaseType: 'hold', phaseDuration: 120 } : {}),
     };
     audioCues.playCue(cueType, sampleContext);
   };

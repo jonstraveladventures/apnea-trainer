@@ -4,6 +4,7 @@ import { getExerciseTypeFromPhase } from '../utils/phaseUtils';
 import { exerciseInstructions } from '../utils/exerciseInstructions';
 import { Phase, TimerState } from '../types';
 import { UseAudioCuesReturn } from './useAudioCues';
+import { UP_NEXT_MIN_PHASE, UP_NEXT_SECONDS, upNextContext } from '../audio/upNext';
 
 interface UseSessionTimerProps {
   audioCues: UseAudioCuesReturn;
@@ -132,8 +133,14 @@ const useSessionTimer = ({ audioCues, onSessionComplete }: UseSessionTimerProps)
       const remaining = phase.duration - phaseTime;
       const phaseCtx = { phaseDescription: phase.description };
 
-      // Spoken minute marks, kept clear of the countdown and phase-end cues.
-      if (playCues && phaseTime % 60 === 0 && remaining > 10) {
+      // Fifteen seconds out, say what comes next: "Two minute hold in fifteen seconds."
+      const next = phases[currentPhase + 1];
+      if (playCues && next && remaining === UP_NEXT_SECONDS && phase.duration >= UP_NEXT_MIN_PHASE) {
+        cues.playCue('upNext', upNextContext(next));
+      }
+
+      // Spoken minute marks, kept clear of the next-phase, countdown and phase-end cues.
+      if (playCues && phaseTime % 60 === 0 && remaining > UP_NEXT_SECONDS + 5) {
         cues.playCue('minuteMark', { minutes: phaseTime / 60 });
       }
 

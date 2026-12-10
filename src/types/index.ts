@@ -267,7 +267,9 @@ export type AudioCueType =
   | 'phaseEnd'
   | 'sessionComplete'
   /** Spoken every full minute into a phase ("one minute", "two minutes", ...). */
-  | 'minuteMark';
+  | 'minuteMark'
+  /** Spoken 15 s before the next phase: "Two minute hold in fifteen seconds." */
+  | 'upNext';
 export type AudioSound =
   | 'singing-bowl'
   | 'double-chime-up'
@@ -293,6 +295,8 @@ export interface AudioPreferences {
   sessionComplete: AudioCueConfig;  // when session finishes
   /** Spoken every full minute into a phase. Optional for backwards-compat. */
   minuteMark?: AudioCueConfig;
+  /** Spoken 15 s before the next phase starts. Optional for backwards-compat. */
+  upNext?: AudioCueConfig;
   /**
    * Name of a SpeechSynthesisVoice to use for any cue whose `sound === 'voice'`.
    * If undefined, the browser's default voice is used.

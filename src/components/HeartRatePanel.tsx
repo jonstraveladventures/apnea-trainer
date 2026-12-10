@@ -44,7 +44,8 @@ const HeartRateTrace: React.FC<{ samples: HrSample[]; phases: { type: string }[]
     if (inPhase.length) spans.push({ a: inPhase[0].t, b: inPhase[inPhase.length - 1].t });
   });
 
-  const path = samples.map((s, i) => `${i ? 'L' : 'M'}${x(s.t).toFixed(1)},${y(s.bpm).toFixed(1)}`).join(' ');
+  // Break the line where the strap dropped out, rather than bridging the gap.
+  const path = samples.map((s, i) => `${i && s.t - samples[i - 1].t < 5 ? 'L' : 'M'}${x(s.t).toFixed(1)},${y(s.bpm).toFixed(1)}`).join(' ');
   const ticks = [lo, Math.round((lo + hi) / 2), hi];
 
   return (

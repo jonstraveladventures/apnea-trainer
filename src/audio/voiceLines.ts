@@ -13,6 +13,25 @@ export interface CueContext {
   phaseDescription?: string;
   /** Used by minuteMark: whole minutes elapsed in the current phase. */
   minutes?: number;
+  /** Used by upNext: the coming phase's type and length in seconds (0 = open-ended). */
+  phaseType?: string;
+  phaseDuration?: number;
+}
+
+/** "two minute", "one minute fifteen", "forty five second": a length used before a noun. */
+export function durationWords(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  if (m === 0) return `${numberToWords(s)} second`;
+  return `${numberToWords(m)} minute${s ? ` ${numberToWords(s)}` : ''}`;
+}
+
+/** What the coming phase is called in the "up next" cue. */
+export function upNextName(description: string, type?: string): string {
+  if (type === 'max_hold') return 'max hold';
+  if (type === 'hold' || type === 'max') return 'hold';
+  // Drop the "one out of seven" count: the length says enough.
+  return spokenPhaseName(description).replace(/,\s*[a-z ]+ out of [a-z ]+$/, '').trim();
 }
 
 const ONES = [
@@ -79,6 +98,12 @@ export function cueSentence(cueType: AudioCueType, ctx: CueContext = {}): string
       return name ? `${capitalise(name)}${/, /.test(name) ? ',' : ''} complete.` : 'Complete.';
     case 'sessionComplete':
       return SESSION_COMPLETE_SENTENCE;
+    case 'upNext': {
+      if (!description) return '';
+      const what = upNextName(description, ctx.phaseType);
+      const len = ctx.phaseDuration && ctx.phaseDuration > 0 ? `${durationWords(ctx.phaseDuration)} ` : '';
+      return capitalise(`${len}${what} in fifteen seconds.`);
+    }
     case 'minuteMark':
       if (typeof ctx.minutes !== 'number' || ctx.minutes < 1) return '';
       return ctx.minutes === 1 ? 'One minute.' : `${capitalise(numberToWords(ctx.minutes))} minutes.`;

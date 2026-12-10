@@ -63,3 +63,19 @@ describe('voice recordings', () => {
     expect(index).toEqual(voiceManifest);
   });
 });
+
+describe('next-phase announcement', () => {
+  const { cueSentence } = require('../voiceLines');
+  it('names the length and kind of the coming phase', () => {
+    expect(cueSentence('upNext', { phaseDescription: 'Easy Hold 5/7 (02:00)', phaseType: 'hold', phaseDuration: 120 }))
+      .toBe('Two minute hold in fifteen seconds.');
+    expect(cueSentence('upNext', { phaseDescription: 'Easy Hold 2/7 (01:15)', phaseType: 'hold', phaseDuration: 75 }))
+      .toBe('One minute fifteen hold in fifteen seconds.');
+    expect(cueSentence('upNext', { phaseDescription: 'Recovery Breathing 3/7 (02:00)', phaseType: 'rest', phaseDuration: 120 }))
+      .toBe('Two minute recovery breathing in fifteen seconds.');
+    expect(cueSentence('upNext', { phaseDescription: 'Max Hold', phaseType: 'max_hold', phaseDuration: 0 }))
+      .toBe('Max hold in fifteen seconds.');
+    expect(cueSentence('upNext', { phaseDescription: 'Cool-down (3 min)', phaseType: 'cooldown', phaseDuration: 180 }))
+      .toBe('Three minute cool down in fifteen seconds.');
+  });
+});

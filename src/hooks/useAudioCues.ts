@@ -25,6 +25,7 @@ export const DEFAULT_AUDIO_PREFERENCES: AudioPreferences = {
   phaseEnd: { enabled: true, sound: 'singing-bowl' },
   sessionComplete: { enabled: true, sound: 'voice' },
   minuteMark: { enabled: true, sound: 'voice' },
+  upNext: { enabled: true, sound: 'voice' },
 };
 
 /** Human-readable labels for each sound */
@@ -410,7 +411,7 @@ const useAudioCues = (preferences?: AudioPreferences): UseAudioCuesReturn => {
    */
   const playCue = useCallback(
     (cueType: AudioCueType, context: CueContext = {}) => {
-      const config = prefs[cueType];
+      const config = prefs[cueType] ?? DEFAULT_AUDIO_PREFERENCES[cueType];
       if (!config || !config.enabled) return;
 
       const volume = normalizeVolume(config.volume);

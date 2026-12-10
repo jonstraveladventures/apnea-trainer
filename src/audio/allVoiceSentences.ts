@@ -7,6 +7,7 @@ import {
   SESSION_COMPLETE_SENTENCE,
   VOICE_PREVIEW_SENTENCE
 } from './voiceLines';
+import { UP_NEXT_MIN_PHASE, upNextContext } from './upNext';
 
 /**
  * Every sentence the app can say with the built-in sessions at their default
@@ -18,10 +19,15 @@ import {
 export function allVoiceSentences(): string[] {
   const sentences = new Set<string>();
   for (const [type, template] of Object.entries(SESSION_TEMPLATES)) {
-    for (const phase of parseSessionPhases(type, template, 240)) {
+    const phases = parseSessionPhases(type, template, 240);
+    phases.forEach((phase, i) => {
       sentences.add(cueSentence('phaseStart', { phaseDescription: phase.description }));
       sentences.add(cueSentence('phaseEnd', { phaseDescription: phase.description }));
-    }
+      const prev = phases[i - 1];
+      if (prev && prev.duration >= UP_NEXT_MIN_PHASE) {
+        sentences.add(cueSentence('upNext', upNextContext(phase)));
+      }
+    });
   }
   for (let m = 1; m <= MAX_RECORDED_MINUTES; m++) {
     sentences.add(cueSentence('minuteMark', { minutes: m }));
