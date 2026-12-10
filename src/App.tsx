@@ -455,7 +455,7 @@ function App() {
 
       {/* Quick Actions Panel - Only show on Week Plan page */}
       {location.pathname === '/weekplan' && (
-        <div className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 max-w-[calc(100vw-1.5rem)]">
+        <div className="px-4 pb-6 sm:p-0 sm:fixed sm:bottom-6 sm:right-6">
           <div className="bg-white dark:bg-deep-800 rounded-lg p-3 sm:p-4 shadow-lg border border-gray-200 dark:border-deep-700">
             <h3 className="font-semibold mb-3 flex items-center gap-2 text-gray-900 dark:text-white">
               <Settings className="w-4 h-4" />
