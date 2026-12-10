@@ -144,6 +144,8 @@ export interface SessionTemplate {
   restPattern?: number[];
   // Gentle Re-entry
   holdDurations?: number[];
+  finalMaxHold?: boolean;
+  maxHoldRestDuration?: number;
   // Allow extra keys for future extensibility
   [key: string]: unknown;
 }

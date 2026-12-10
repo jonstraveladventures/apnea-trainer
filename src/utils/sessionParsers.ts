@@ -451,14 +451,17 @@ export const parseComfortableCo2Training = (template: SessionTemplate, maxHoldSe
   return phases;
 };
 
-// Gentle Re-entry: short fixed holds for returning after a break. The holds
+// Gentle Re-entry: fixed holds for returning after a break, then one max hold. The holds
 // don't depend on the max hold, so a stale or unknown max can't make them long.
 export const parseGentleReentry = (template: SessionTemplate, maxHoldSeconds: number): Phase[] => {
   const phases: Phase[] = [];
   const holds = template.holdDurations && template.holdDurations.length
     ? template.holdDurations
-    : [30, 45, 60, 60, 75, 90];
+    : [60, 75, 90, 105, 120, 135, 150];
   const restDuration = template.restDuration || 120;
+  const finalMax = template.finalMaxHold !== false;
+  const maxRest = template.maxHoldRestDuration || 180;
+  const restCount = finalMax ? holds.length : holds.length - 1;
 
   holds.forEach((holdTime, i) => {
     phases.push({
@@ -467,14 +470,24 @@ export const parseGentleReentry = (template: SessionTemplate, maxHoldSeconds: nu
       description: `Easy Hold ${i + 1}/${holds.length} (${formatTime(holdTime)})`,
       stopAtContractions: true
     });
-    if (i < holds.length - 1) {
+    if (i < restCount) {
+      const rest = finalMax && i === holds.length - 1 ? maxRest : restDuration;
       phases.push({
         type: 'rest',
-        duration: restDuration,
-        description: `Recovery Breathing ${i + 1}/${holds.length - 1} (${formatTime(restDuration)})`
+        duration: rest,
+        description: `Recovery Breathing ${i + 1}/${restCount} (${formatTime(rest)})`
       });
     }
   });
+
+  if (finalMax) {
+    phases.push({
+      type: 'max_hold',
+      duration: 0, // open-ended: the clock counts up until the hold is ended
+      description: 'Max Hold',
+      isMaxHold: true
+    });
+  }
 
   return phases;
 };

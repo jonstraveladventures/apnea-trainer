@@ -54,13 +54,16 @@ describe('heart rate per hold', () => {
 });
 
 describe('Gentle Re-entry session', () => {
-  it('has six fixed holds that do not depend on the max hold', () => {
+  it('has fixed holds from 1:00 to 2:30 that do not depend on the max hold, then a max hold', () => {
     const at60 = parseSessionPhases('Gentle Re-entry', SESSION_TEMPLATES['Gentle Re-entry'], 60);
     const at400 = parseSessionPhases('Gentle Re-entry', SESSION_TEMPLATES['Gentle Re-entry'], 400);
     const holds = (ps: Phase[]) => ps.filter((p) => p.type === 'hold').map((p) => p.duration);
-    expect(holds(at60)).toEqual([30, 45, 60, 60, 75, 90]);
+    expect(holds(at60)).toEqual([60, 75, 90, 105, 120, 135, 150]);
     expect(holds(at400)).toEqual(holds(at60));
     expect(at60[0].type).toBe('tidal_breathing');
-    expect(at60[at60.length - 1].type).toBe('cooldown');
+    const n = at60.length;
+    expect(at60[n - 1].type).toBe('cooldown');
+    expect(at60[n - 2]).toMatchObject({ type: 'max_hold', duration: 0 });
+    expect(at60[n - 3]).toMatchObject({ type: 'rest', duration: 180 });
   });
 });

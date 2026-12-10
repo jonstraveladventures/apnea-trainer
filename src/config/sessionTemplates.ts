@@ -90,8 +90,10 @@ export const SESSION_TEMPLATES: SessionTemplates = {
   'Gentle Re-entry': {
     stretchConfirmation: false,
     tidalBreathingDuration: 180, // 3 minutes relaxed breathing first
-    holdDurations: [30, 45, 60, 60, 75, 90], // fixed holds in seconds, independent of max hold
-    restDuration: 120 // 2 minutes of recovery breathing between holds
+    holdDurations: [60, 75, 90, 105, 120, 135, 150], // fixed holds in seconds, independent of max hold
+    restDuration: 120, // 2 minutes of recovery breathing between holds
+    finalMaxHold: true, // one open-ended max hold to finish
+    maxHoldRestDuration: 180 // 3 minutes of recovery breathing before the max hold
   },
   'Comfortable CO₂ Training': {
     stretchConfirmation: true,
