@@ -5,6 +5,8 @@ import { Session, CustomSessions, Phase } from '../types';
 interface UseSessionSetupProps {
   todaySession: Session | null | undefined;
   currentMaxHold: number | null;
+  /** Best recent max hold; a change rebuilds the phases of sessions that scale from it. */
+  recentMaxHold?: number | null;
   customSessions: CustomSessions;
   parseSessionPhases: (focus: string, maxHoldSeconds: number) => Phase[];
   onShowMaxHoldModal: () => void;
@@ -16,7 +18,7 @@ interface UseSessionSetupProps {
  * - Recalculates phases when session type or max hold changes
  * - Triggers max hold modal for new users
  */
-const useSessionSetup = ({ todaySession, currentMaxHold, customSessions, parseSessionPhases, onShowMaxHoldModal }: UseSessionSetupProps): void => {
+const useSessionSetup = ({ todaySession, currentMaxHold, recentMaxHold, customSessions, parseSessionPhases, onShowMaxHoldModal }: UseSessionSetupProps): void => {
   const { state: timerState, actions: timerActions }: any = useTimerContext();
   const { selectedSessionType, hasUserChangedSession, isSessionActive } = timerState;
 
@@ -47,7 +49,7 @@ const useSessionSetup = ({ todaySession, currentMaxHold, customSessions, parseSe
       timerActions.setMaxHoldCompleted(false);
       timerActions.setCurrentMaxHoldPhase(0);
     }
-  }, [selectedSessionType, currentMaxHold, isSessionActive]); // eslint-disable-line
+  }, [selectedSessionType, currentMaxHold, recentMaxHold, isSessionActive]); // eslint-disable-line
 
   // Show max hold modal only if the user has no max hold on file at all.
   // (Don't conflate with `todaySession.actualMaxHold`, which is the *result*

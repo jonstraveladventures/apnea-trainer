@@ -189,3 +189,18 @@ export function calculateProgress(sessions: Session[]): number {
   const completed = sessions.filter(s => s.completed).length;
   return sessions.length > 0 ? Math.round((completed / sessions.length) * 100) : 0;
 }
+
+/**
+ * The longest max hold recorded on a session in the `days` days up to and
+ * including `today`, or null if there is none.
+ */
+export function recentBestHold(sessions: { date: string; actualMaxHold: number | null }[], today: string, days = 14): number | null {
+  const from = dayjs(today).subtract(days - 1, 'day').format('YYYY-MM-DD');
+  let best: number | null = null;
+  for (const s of sessions) {
+    if (s.date >= from && s.date <= today && s.actualMaxHold && s.actualMaxHold > 0) {
+      best = best === null ? s.actualMaxHold : Math.max(best, s.actualMaxHold);
+    }
+  }
+  return best;
+}

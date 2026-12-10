@@ -29,6 +29,7 @@ A comprehensive desktop application for freediving and breath-hold training, bui
 ### 🏊‍♂️ Comprehensive Training Sessions
 
 #### 🫁 **CO₂ Training**
+- **Gentle Re-entry**: Easy holds for returning after a break, each ended at the first contraction. Seven holds run from 25% to 60% of your best max hold of the last two weeks (1:00 to 2:30 when there is none), with two minutes of recovery breathing between them, then one max hold
 - **Comfortable CO₂ Training**: Gradual CO₂ tolerance building without contractions, focusing on comfort and adaptation
 - **Traditional CO₂ Tables**: Progressive breath-hold tables with decreasing rest periods to build CO₂ tolerance
 - **Advanced CO₂ Table**: Dynamic tables automatically calculated based on your max hold time

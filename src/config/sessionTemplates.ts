@@ -90,7 +90,9 @@ export const SESSION_TEMPLATES: SessionTemplates = {
   'Gentle Re-entry': {
     stretchConfirmation: false,
     tidalBreathingDuration: 180, // 3 minutes relaxed breathing first
-    holdDurations: [60, 75, 90, 105, 120, 135, 150], // fixed holds in seconds, independent of max hold
+    holdDurations: [60, 75, 90, 105, 120, 135, 150], // used when there is no recent max hold
+    holdPercentRange: [25, 60], // otherwise seven holds from 25% to 60% of the best max hold...
+    recentMaxHoldDays: 14, // ...done in the last 14 days
     restDuration: 120, // 2 minutes of recovery breathing between holds
     finalMaxHold: true, // one open-ended max hold to finish
     maxHoldRestDuration: 180 // 3 minutes of recovery breathing before the max hold

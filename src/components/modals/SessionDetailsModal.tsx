@@ -2,9 +2,10 @@ import React from 'react';
 import { X } from 'lucide-react';
 import { Session, Phase } from '../../types';
 import { parseSessionPhases } from '../../utils/sessionParsers';
+import { useSessions } from '../../context/AppContext';
+import { formatTime, recentBestHold, todayISO } from '../../utils/trainingLogic';
 import { SESSION_TEMPLATES } from '../../config/sessionTemplates';
 import { getPhaseIcon, getExerciseTypeFromPhase } from '../../utils/phaseUtils';
-import { formatTime } from '../../utils/trainingLogic';
 import ModalShell from '../ModalShell';
 
 interface SessionDetailsModalProps {
@@ -15,6 +16,8 @@ interface SessionDetailsModalProps {
 }
 
 const SessionDetailsModal: React.FC<SessionDetailsModalProps> = ({ session, onClose, currentMaxHold, onShowInstructions }) => {
+  const { sessions } = useSessions();
+  const recentMaxHold = recentBestHold(sessions || [], todayISO(), SESSION_TEMPLATES['Gentle Re-entry']?.recentMaxHoldDays || 14);
   return (
     <ModalShell
       isOpen={!!session}
@@ -47,7 +50,7 @@ const SessionDetailsModal: React.FC<SessionDetailsModalProps> = ({ session, onCl
 
             <div className="space-y-2">
               <h3 className="font-medium text-gray-900 dark:text-white mb-3">Session Phases:</h3>
-              {parseSessionPhases(session.focus, SESSION_TEMPLATES[session.focus] || {}, currentMaxHold || 240).map((phase: Phase, index: number) => (
+              {parseSessionPhases(session.focus, SESSION_TEMPLATES[session.focus] || {}, currentMaxHold || 240, { recentMaxHold }).map((phase: Phase, index: number) => (
                 <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-deep-800/50 rounded-lg">
                   <span className="text-lg">{getPhaseIcon(phase.type)}</span>
                   <div className="flex-1">
@@ -89,7 +92,7 @@ const SessionDetailsModal: React.FC<SessionDetailsModalProps> = ({ session, onCl
               <div className="text-sm text-gray-500 dark:text-deep-300">
                 <p><strong>Total Session Time:</strong> {
                   formatTime(
-                    parseSessionPhases(session.focus, SESSION_TEMPLATES[session.focus] || {}, currentMaxHold || 240)
+                    parseSessionPhases(session.focus, SESSION_TEMPLATES[session.focus] || {}, currentMaxHold || 240, { recentMaxHold })
                       .reduce((total: number, phase: Phase) => total + phase.duration, 0)
                   )
                 }</p>

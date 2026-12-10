@@ -1,5 +1,5 @@
 import { SESSION_TEMPLATES } from '../config/sessionTemplates';
-import { parseSessionPhases } from '../utils/sessionParsers';
+import { parseSessionPhases, GENTLE_HOLD_STEP, GENTLE_MIN_HOLD } from '../utils/sessionParsers';
 import {
   cueSentence,
   COUNTDOWN_SENTENCE,
@@ -28,6 +28,11 @@ export function allVoiceSentences(): string[] {
         sentences.add(cueSentence('upNext', upNextContext(phase)));
       }
     });
+  }
+  // Gentle Re-entry's holds scale with the recent max hold in 5 s steps, so
+  // every hold length up to six minutes (60% of a ten-minute max) is recorded.
+  for (let s = GENTLE_MIN_HOLD; s <= 360; s += GENTLE_HOLD_STEP) {
+    sentences.add(cueSentence('upNext', { phaseDescription: 'Easy Hold', phaseType: 'hold', phaseDuration: s }));
   }
   for (let m = 1; m <= MAX_RECORDED_MINUTES; m++) {
     sentences.add(cueSentence('minuteMark', { minutes: m }));

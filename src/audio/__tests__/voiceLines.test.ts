@@ -1,5 +1,6 @@
 import { cueSentence, spokenPhaseName, numberToWords, COUNTDOWN_SENTENCE } from '../voiceLines';
 import { allVoiceSentences } from '../allVoiceSentences';
+import { UP_NEXT_MIN_PHASE, upNextContext } from '../upNext';
 import voiceManifest from '../voiceManifest.json';
 import { SESSION_TEMPLATES } from '../../config/sessionTemplates';
 import { parseSessionPhases } from '../../utils/sessionParsers';
@@ -56,6 +57,17 @@ describe('voice recordings', () => {
     const files = [manifest.countdown, ...Object.values(manifest.sentences)];
     expect(files.filter((f) => !fs.existsSync(path.join(voiceDir, f)))).toEqual([]);
     expect(manifest.sentences[COUNTDOWN_SENTENCE]).toBeUndefined();
+  });
+
+  it('announces every Gentle Re-entry hold from a recording, whatever the recent max', () => {
+    const template = SESSION_TEMPLATES['Gentle Re-entry'];
+    for (let recent = 40; recent <= 600; recent += 7) {
+      const phases = parseSessionPhases('Gentle Re-entry', template, 240, { recentMaxHold: recent });
+      phases.forEach((phase, i) => {
+        if (i === 0 || phases[i - 1].duration < UP_NEXT_MIN_PHASE) return;
+        expect(manifest.sentences[cueSentence('upNext', upNextContext(phase))]).toBeDefined();
+      });
+    }
   });
 
   it('lists exactly the sentences the app can say, with no stray files', () => {

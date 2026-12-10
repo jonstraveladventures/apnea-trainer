@@ -159,6 +159,10 @@ export interface SessionTemplate {
   restPattern?: number[];
   // Gentle Re-entry
   holdDurations?: number[];
+  /** Gentle Re-entry: first and last hold as a percentage of the recent best max hold. */
+  holdPercentRange?: [number, number];
+  /** Gentle Re-entry: how many days back a max hold still counts as recent. */
+  recentMaxHoldDays?: number;
   finalMaxHold?: boolean;
   maxHoldRestDuration?: number;
   // Allow extra keys for future extensibility

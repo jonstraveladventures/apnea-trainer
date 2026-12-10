@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { formatTime } from '../utils/trainingLogic';
+import { formatTime, recentBestHold, todayISO } from '../utils/trainingLogic';
 import MaxHoldModal from './MaxHoldModal';
 import SessionSelector from './SessionSelector';
 import SessionPreview from './SessionPreview';
@@ -59,6 +59,9 @@ const Timer: React.FC<TimerProps> = ({ isVisible = true, onSessionComplete, toda
   const audioCues = useAudioCues(audioPreferences);
   const timer = useSessionTimer({ audioCues, onSessionComplete });
 
+  // Best max hold of the last two weeks: Gentle Re-entry's holds scale from it.
+  const recentMaxHold = recentBestHold(sessions || [], todayISO(), sessionTemplates['Gentle Re-entry']?.recentMaxHoldDays || 14);
+
   // Parse session details into phases (handles custom sessions)
   const parseSessionPhases = (focus: string, maxHoldSeconds: number): Phase[] => {
     // Check if this is a custom session
@@ -110,12 +113,13 @@ const Timer: React.FC<TimerProps> = ({ isVisible = true, onSessionComplete, toda
 
     // Use the modular session parser for built-in session types
     const template = sessionTemplates[focus] || {};
-    return parseSessionPhasesFromUtils(focus, template, maxHoldSeconds);
+    return parseSessionPhasesFromUtils(focus, template, maxHoldSeconds, { recentMaxHold });
   };
 
   useSessionSetup({
     todaySession,
     currentMaxHold,
+    recentMaxHold,
     customSessions,
     parseSessionPhases,
     onShowMaxHoldModal: () => setShowMaxHoldModal(true)
@@ -351,14 +355,14 @@ const Timer: React.FC<TimerProps> = ({ isVisible = true, onSessionComplete, toda
           )}
 
           {/* Session Overview */}
-          {!isSessionActive && todaySession && sessionPhases.length > 0 && (
+          {!isSessionActive && sessionPhases.length > 0 && (
             <div className="mb-6 p-4 bg-white dark:bg-deep-800 rounded-lg border border-gray-200 dark:border-deep-700">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
                 Session Overview
               </h3>
               <div className="space-y-2">
                 <div className="text-gray-500 dark:text-deep-300">
-                  <strong>Focus:</strong> {todaySession.focus}
+                  <strong>Focus:</strong> {selectedSessionType || todaySession?.focus}
                 </div>
                 <div className="text-gray-500 dark:text-deep-300">
                   <strong>Total Phases:</strong> {sessionPhases.length}

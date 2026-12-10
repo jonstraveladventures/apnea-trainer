@@ -6,6 +6,7 @@ import {
   generateSchedule,
   getLatestMaxHold,
   applyWeeklySchedule,
+  recentBestHold,
 } from '../trainingLogic';
 import { Session } from '../../types/index';
 
@@ -218,5 +219,24 @@ describe('generateSchedule with a weekly schedule', () => {
     expect(schedule[0].focus).toBe('Breath Control');
     expect(schedule[4].focus).toBe('CO₂ Tolerance');
     schedule.forEach((s) => expect(s.actualMaxHold).toBeNull());
+  });
+});
+
+describe('recentBestHold', () => {
+  const s = (date: string, actualMaxHold: number | null) => ({ date, actualMaxHold });
+
+  it('takes the longest max hold of the last 14 days, today included', () => {
+    const sessions = [s('2026-11-26', 300), s('2026-11-27', 200), s('2026-12-05', 230), s('2026-12-10', null)];
+    expect(recentBestHold(sessions, '2026-12-10', 14)).toBe(230);
+    expect(recentBestHold(sessions, '2026-12-10', 15)).toBe(300);
+    expect(recentBestHold(sessions, '2026-12-11', 15)).toBe(230);
+    expect(recentBestHold(sessions, '2026-12-09', 14)).toBe(300);
+    expect(recentBestHold([...sessions, s('2026-12-10', 250)], '2026-12-10', 14)).toBe(250);
+  });
+
+  it('ignores holds older than the window and planned future days', () => {
+    expect(recentBestHold([s('2026-11-26', 300)], '2026-12-10', 14)).toBeNull();
+    expect(recentBestHold([s('2026-11-27', 200)], '2026-12-10', 14)).toBe(200);
+    expect(recentBestHold([s('2026-12-12', 200)], '2026-12-10', 14)).toBeNull();
   });
 });

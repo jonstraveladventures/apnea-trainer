@@ -451,13 +451,34 @@ export const parseComfortableCo2Training = (template: SessionTemplate, maxHoldSe
   return phases;
 };
 
-// Gentle Re-entry: fixed holds for returning after a break, then one max hold. The holds
-// don't depend on the max hold, so a stale or unknown max can't make them long.
-export const parseGentleReentry = (template: SessionTemplate, maxHoldSeconds: number): Phase[] => {
-  const phases: Phase[] = [];
-  const holds = template.holdDurations && template.holdDurations.length
+/** Gentle Re-entry holds are rounded to this many seconds. */
+export const GENTLE_HOLD_STEP = 5;
+export const GENTLE_MIN_HOLD = 15;
+
+/**
+ * Gentle Re-entry hold lengths. With a max hold done recently they run evenly
+ * from 25% to 60% of it (the template's range), rounded to 5 s, so the session
+ * moves up as the max improves. Only a recent max counts, so an old or wrong
+ * profile figure can't make them long; with none, the fixed holds are used.
+ */
+export const gentleReentryHolds = (template: SessionTemplate, recentMaxHold?: number | null): number[] => {
+  const fixed = template.holdDurations && template.holdDurations.length
     ? template.holdDurations
     : [60, 75, 90, 105, 120, 135, 150];
+  if (!recentMaxHold || recentMaxHold <= 0) return fixed;
+  const [lo, hi] = template.holdPercentRange || [25, 60];
+  const n = fixed.length;
+  return fixed.map((_, i) => {
+    const pct = n === 1 ? hi : lo + ((hi - lo) * i) / (n - 1);
+    const seconds = Math.round((recentMaxHold * pct) / 100 / GENTLE_HOLD_STEP) * GENTLE_HOLD_STEP;
+    return Math.max(GENTLE_MIN_HOLD, seconds);
+  });
+};
+
+// Gentle Re-entry: easy holds for returning after a break, then one max hold.
+export const parseGentleReentry = (template: SessionTemplate, recentMaxHold?: number | null): Phase[] => {
+  const phases: Phase[] = [];
+  const holds = gentleReentryHolds(template, recentMaxHold);
   const restDuration = template.restDuration || 120;
   const finalMax = template.finalMaxHold !== false;
   const maxRest = template.maxHoldRestDuration || 180;
@@ -493,7 +514,17 @@ export const parseGentleReentry = (template: SessionTemplate, maxHoldSeconds: nu
 };
 
 // Main parser function that routes to specific parsers
-export const parseSessionPhases = (sessionType: string, template: SessionTemplate, maxHoldSeconds: number): Phase[] => {
+export interface ParseOptions {
+  /** Best max hold done recently (see recentBestHold); Gentle Re-entry scales from it. */
+  recentMaxHold?: number | null;
+}
+
+export const parseSessionPhases = (
+  sessionType: string,
+  template: SessionTemplate,
+  maxHoldSeconds: number,
+  options: ParseOptions = {}
+): Phase[] => {
   let phases: Phase[] = [];
 
   // Add common phases (stretch confirmation, tidal breathing) at the BEGINNING for breath-hold sessions
@@ -534,7 +565,7 @@ export const parseSessionPhases = (sessionType: string, template: SessionTemplat
       phases = [...phases, ...parseComfortableCo2Training(template, maxHoldSeconds)];
       break;
     case 'Gentle Re-entry':
-      phases = [...phases, ...parseGentleReentry(template, maxHoldSeconds)];
+      phases = [...phases, ...parseGentleReentry(template, options.recentMaxHold)];
       break;
     default:
       phases.push({ type: 'hold', duration: 60, description: 'Default Hold' });
