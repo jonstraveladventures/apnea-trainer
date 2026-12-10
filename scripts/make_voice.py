@@ -11,7 +11,7 @@ placed exactly one second apart, so "five" plays as the timer shows 5 and
 
     python3 scripts/make_voice.py               # record what is new or changed
     python3 scripts/make_voice.py --force       # record everything again
-    python3 scripts/make_voice.py --voice bf_emma --speed 0.9
+    python3 scripts/make_voice.py --voice bf_emma --speed 0.9 --pitch -0.7
     python3 scripts/make_voice.py --check       # also transcribe every file and compare
 
 Writes public/voice/*.mp3, public/voice/index.json (read by the service
@@ -47,7 +47,7 @@ def run(cmd, **kw):
 
 
 def list_sentences():
-    """Compile the app's sentence list and return it."""
+    """Compile the app's sentence list; return it and the narration lines among it."""
     shutil.rmtree(COMPILED, ignore_errors=True)
     run([
         "node", str(ROOT / "node_modules" / "typescript" / "bin" / "tsc"),
@@ -57,10 +57,13 @@ def list_sentences():
     ], cwd=ROOT)
     out = run([
         "node", "-e",
-        "console.log(JSON.stringify(require(process.argv[1]).allVoiceSentences()))",
+        "const a = require(process.argv[1]), g = require(process.argv[2]);"
+        "console.log(JSON.stringify([a.allVoiceSentences(), g.allGuidedLines()]))",
         str(COMPILED / "audio" / "allVoiceSentences.js"),
+        str(COMPILED / "audio" / "guidedScripts.js"),
     ], cwd=ROOT).stdout
-    return json.loads(out)
+    sentences, narration = json.loads(out)
+    return sentences, set(narration)
 
 
 def file_id(sentence):
@@ -69,16 +72,28 @@ def file_id(sentence):
     return f"{slug}-{digest}"
 
 
-def level_to_mp3(src, dest):
-    """Two-pass loudness levelling to the same target, then a small mono MP3."""
+PITCH = 0.0  # semitones, set from --pitch in main()
+
+
+def pitch_filter():
+    """Shift the pitch by PITCH semitones and keep the length: resample, then retime."""
+    if not PITCH:
+        return ""
+    f = 2 ** (PITCH / 12)
+    return f"asetrate={24000 * f:.1f},aresample=24000,atempo={1 / f:.5f},"
+
+
+def level_to_mp3(src, dest, shift=True):
+    """Pitch shift (unless done already), two-pass loudness levelling, then a small mono MP3."""
     target = "I={I}:TP={TP}:LRA={LRA}".format(**LOUDNESS)
+    pf = pitch_filter() if shift else ""
     measured = run([
         "ffmpeg", "-hide_banner", "-nostats", "-i", str(src),
-        "-af", f"loudnorm={target}:print_format=json", "-f", "null", "-",
+        "-af", f"{pf}loudnorm={target}:print_format=json", "-f", "null", "-",
     ]).stderr
     stats = json.loads(measured[measured.rindex("{"):measured.rindex("}") + 1])
     second = (
-        f"loudnorm={target}:measured_I={stats['input_i']}:measured_TP={stats['input_tp']}"
+        f"{pf}loudnorm={target}:measured_I={stats['input_i']}:measured_TP={stats['input_tp']}"
         f":measured_LRA={stats['input_lra']}:measured_thresh={stats['input_thresh']}"
         f":offset={stats['target_offset']}:linear=true"
     )
@@ -110,6 +125,10 @@ def build_countdown(voice, work):
     inputs, filters = [], []
     for i, w in enumerate(words):
         wav = work / f"{w['id']}.wav"
+        if PITCH:
+            shifted = work / f"{w['id']}-shifted.wav"
+            run(["ffmpeg", "-hide_banner", "-y", "-i", str(wav), "-af", pitch_filter().rstrip(","), str(shifted)])
+            wav = shifted
         length = duration(wav)
         if length > 0.95:
             sys.exit(f"Countdown word {w['text']!r} is {length:.2f} s, too long for its one-second slot.")
@@ -120,7 +139,7 @@ def build_countdown(voice, work):
     assembled = work / "countdown.wav"
     run(["ffmpeg", "-hide_banner", "-y", *inputs, "-filter_complex", ";".join(filters),
          "-map", "[out]", str(assembled)])
-    level_to_mp3(assembled, VOICE_DIR / COUNTDOWN_FILE)
+    level_to_mp3(assembled, VOICE_DIR / COUNTDOWN_FILE, shift=False)
 
 
 SPOKEN_FORMS = {"co2": "c o two", "o2": "o two"}
@@ -166,31 +185,44 @@ def check(manifest, work):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--voice", default="af_heart", help="Kokoro voice (tts --list-voices)")
-    ap.add_argument("--speed", type=float, default=0.9, help="speaking speed for the sentences")
+    ap.add_argument("--speed", type=float, default=0.9, help="speaking speed for the cues")
+    ap.add_argument("--narration-speed", type=float, default=0.85,
+                    help="speaking speed for the guided narration, a little slower than the cues")
+    ap.add_argument("--pitch", type=float, default=-0.7,
+                    help="pitch shift in semitones, applied to every recording (negative is lower)")
     ap.add_argument("--force", action="store_true", help="record every sentence again")
     ap.add_argument("--check", action="store_true", help="transcribe every file and compare")
     args = ap.parse_args()
+    global PITCH
+    PITCH = args.pitch
 
     VOICE_DIR.mkdir(parents=True, exist_ok=True)
     index_path = VOICE_DIR / "index.json"
     old = json.loads(index_path.read_text()) if index_path.exists() else {}
-    same_voice = old.get("voice") == args.voice and old.get("speed") == args.speed and not args.force
+    same_voice = (old.get("voice") == args.voice and old.get("speed") == args.speed
+                  and old.get("pitch", 0.0) == args.pitch and not args.force)
 
-    sentences = list_sentences()
-    manifest = {"voice": args.voice, "speed": args.speed, "countdown": COUNTDOWN_FILE, "sentences": {}}
-    todo = []
+    same_narration = same_voice and old.get("narrationSpeed") == args.narration_speed
+
+    sentences, narration = list_sentences()
+    manifest = {"voice": args.voice, "speed": args.speed, "narrationSpeed": args.narration_speed, "pitch": args.pitch,
+                "countdown": COUNTDOWN_FILE, "sentences": {}}
+    todo, todo_narration = [], []
     for s in sentences:
         name = f"{file_id(s)}.mp3"
         manifest["sentences"][s] = name
-        if not (same_voice and (VOICE_DIR / name).exists()):
-            todo.append({"id": file_id(s), "text": s})
+        is_narration = s in narration
+        if not ((same_narration if is_narration else same_voice) and (VOICE_DIR / name).exists()):
+            (todo_narration if is_narration else todo).append({"id": file_id(s), "text": s})
 
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        if todo:
-            print(f"Recording {len(todo)} of {len(sentences)} sentences with {args.voice} at speed {args.speed}...")
-            render(todo, args.voice, args.speed, work)
-            for e in todo:
+        for batch, speed in ((todo, args.speed), (todo_narration, args.narration_speed)):
+            if not batch:
+                continue
+            print(f"Recording {len(batch)} of {len(sentences)} sentences with {args.voice} at speed {speed}...")
+            render(batch, args.voice, speed, work)
+            for e in batch:
                 level_to_mp3(work / f"{e['id']}.wav", VOICE_DIR / f"{e['id']}.mp3")
         if not same_voice or not (VOICE_DIR / COUNTDOWN_FILE).exists():
             print("Building the countdown...")
