@@ -12,6 +12,11 @@ const VOICE_FILES: Record<string, string> = (voiceManifest as { sentences: Recor
 const COUNTDOWN_FILE: string = (voiceManifest as { countdown: string }).countdown;
 const voiceUrl = (file: string): string => `${process.env.PUBLIC_URL}/voice/${file}`;
 
+const VOICE_LENGTHS: Record<string, number> = (voiceManifest as { lengths?: Record<string, number> }).lengths || {};
+
+/** Length in seconds of a sentence's recording, if there is one. */
+export const recordedLength = (sentence: string): number | undefined => VOICE_LENGTHS[sentence];
+
 /** Recorded file for a sentence, if there is one. */
 export const recordingFor = (sentence: string): string | undefined => VOICE_FILES[sentence];
 
@@ -26,6 +31,7 @@ export const DEFAULT_AUDIO_PREFERENCES: AudioPreferences = {
   sessionComplete: { enabled: true, sound: 'voice' },
   minuteMark: { enabled: true, sound: 'voice' },
   upNext: { enabled: true, sound: 'voice' },
+  guidance: { enabled: true, sound: 'voice' },
 };
 
 /** Human-readable labels for each sound */
@@ -46,6 +52,8 @@ export interface UseAudioCuesReturn {
   playSound: (sound: AudioSound, volume?: number) => void;
   /** Say a sentence: its recording if there is one, otherwise the browser's voice. */
   speak: (text: string, volume?: number) => void;
+  /** Whether a cue is switched on in the user's settings. */
+  isCueEnabled?: (cueType: AudioCueType) => boolean;
 }
 
 /** Clamp + default audio volume into the 0-1 range. */
@@ -437,7 +445,12 @@ const useAudioCues = (preferences?: AudioPreferences): UseAudioCuesReturn => {
     [prefs, playSound, speak],
   );
 
-  return { playCue, playSound, speak };
+  const isCueEnabled = useCallback(
+    (cueType: AudioCueType) => (prefs[cueType] ?? DEFAULT_AUDIO_PREFERENCES[cueType])?.enabled !== false,
+    [prefs],
+  );
+
+  return { playCue, playSound, speak, isCueEnabled };
 };
 
 export default useAudioCues;

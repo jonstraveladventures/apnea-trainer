@@ -15,7 +15,8 @@ placed exactly one second apart, so "five" plays as the timer shows 5 and
     python3 scripts/make_voice.py --check       # also transcribe every file and compare
 
 Writes public/voice/*.mp3, public/voice/index.json (read by the service
-worker) and src/audio/voiceManifest.json (bundled into the app).
+worker) and src/audio/voiceManifest.json (bundled into the app), which also
+gives each recording's length in seconds.
 """
 
 import argparse
@@ -191,7 +192,7 @@ def main():
             render(todo, args.voice, args.speed, work)
             for e in todo:
                 level_to_mp3(work / f"{e['id']}.wav", VOICE_DIR / f"{e['id']}.mp3")
-        if todo or not same_voice or not (VOICE_DIR / COUNTDOWN_FILE).exists():
+        if not same_voice or not (VOICE_DIR / COUNTDOWN_FILE).exists():
             print("Building the countdown...")
             build_countdown(args.voice, work)
 
@@ -199,6 +200,9 @@ def main():
     for f in VOICE_DIR.iterdir():
         if f.name not in keep:
             f.unlink()
+
+    # Each recording's length, so the app can space narration lines apart.
+    manifest["lengths"] = {s: round(duration(VOICE_DIR / n), 2) for s, n in manifest["sentences"].items()}
 
     text = json.dumps(manifest, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
     index_path.write_text(text)

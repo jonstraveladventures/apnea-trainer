@@ -212,6 +212,7 @@ export const parseMentalTechnique = (template: SessionTemplate, maxHoldSeconds: 
   const mentalTemplate = template;
   phases.push({
     type: 'visualization',
+    guide: 'visualization',
     duration: mentalTemplate.visualizationDuration || 900,
     description: `Guided Visualization (${formatTime(mentalTemplate.visualizationDuration || 900)})`
   });
@@ -222,6 +223,7 @@ export const parseMentalTechnique = (template: SessionTemplate, maxHoldSeconds: 
   });
   phases.push({
     type: 'breathing',
+    guide: 'relaxation',
     duration: mentalTemplate.progressiveRelaxationDuration || 600,
     description: `Progressive Muscle Relaxation (${formatTime(mentalTemplate.progressiveRelaxationDuration || 600)})`
   });

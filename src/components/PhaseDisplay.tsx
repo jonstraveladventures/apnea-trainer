@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { formatTime } from '../utils/trainingLogic';
 import { getPhaseIcon, getExerciseTypeFromPhase, getPhaseGuidance, getTimerColor, isHoldPhase } from '../utils/phaseUtils';
 import { Phase } from '../types';
+import { currentNarration } from '../audio/narration';
 
 interface PhaseDisplayProps {
   currentPhase: number;
@@ -238,6 +239,16 @@ const PhaseDisplay: React.FC<PhaseDisplayProps> = ({
               Yes, I'm Ready
             </button>
           </div>
+        )}
+
+        {/* Narration: the line being spoken in a guided phase */}
+        {isSessionActive && currentNarration(currentPhaseData, phaseTime) && (
+          <p
+            aria-live="polite"
+            className="mx-auto mb-4 max-w-xl text-base leading-relaxed text-gray-600 dark:text-deep-200"
+          >
+            {currentNarration(currentPhaseData, phaseTime)}
+          </p>
         )}
 
         {/* First contraction: logged once per hold; ends a hold meant to stop there */}

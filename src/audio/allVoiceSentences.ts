@@ -8,6 +8,7 @@ import {
   VOICE_PREVIEW_SENTENCE
 } from './voiceLines';
 import { UP_NEXT_MIN_PHASE, upNextContext } from './upNext';
+import { allGuidedLines } from './guidedScripts';
 
 /**
  * Every sentence the app can say with the built-in sessions at their default
@@ -37,6 +38,7 @@ export function allVoiceSentences(): string[] {
   for (let m = 1; m <= MAX_RECORDED_MINUTES; m++) {
     sentences.add(cueSentence('minuteMark', { minutes: m }));
   }
+  allGuidedLines().forEach((line) => sentences.add(line));
   sentences.add(SESSION_COMPLETE_SENTENCE);
   sentences.add(VOICE_PREVIEW_SENTENCE);
   sentences.add(cueSentence('phaseStart', {}));

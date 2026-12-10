@@ -5,6 +5,7 @@ import { exerciseInstructions } from '../utils/exerciseInstructions';
 import { ContractionMark, Phase, TimerState } from '../types';
 import { UseAudioCuesReturn } from './useAudioCues';
 import { UP_NEXT_MIN_PHASE, UP_NEXT_SECONDS, upNextContext } from '../audio/upNext';
+import { phaseNarration } from '../audio/narration';
 
 interface UseSessionTimerProps {
   audioCues: UseAudioCuesReturn;
@@ -144,8 +145,17 @@ const useSessionTimer = ({ audioCues, onSessionComplete }: UseSessionTimerProps)
         cues.playCue('upNext', upNextContext(next));
       }
 
+      // Guided phases are narrated; the narration takes the place of the minute marks.
+      const narration = phaseNarration(phase);
+      const narrating = narration.length > 0 && (cues.isCueEnabled ? cues.isCueEnabled('guidance') : true);
+      if (playCues && narrating) {
+        for (const line of narration) {
+          if (line.at === phaseTime) cues.playCue('guidance', { line: line.text });
+        }
+      }
+
       // Spoken minute marks, kept clear of the next-phase, countdown and phase-end cues.
-      if (playCues && phaseTime % 60 === 0 && remaining > UP_NEXT_SECONDS + 5) {
+      if (playCues && !narrating && phaseTime % 60 === 0 && remaining > UP_NEXT_SECONDS + 5) {
         cues.playCue('minuteMark', { minutes: phaseTime / 60 });
       }
 

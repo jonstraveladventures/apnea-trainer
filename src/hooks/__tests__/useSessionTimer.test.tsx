@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { TimerProvider, useTimerContext } from '../../context/TimerContext';
 import useSessionTimer from '../useSessionTimer';
 import { Phase } from '../../types';
+import { phaseNarration } from '../../audio/narration';
 
 const makeCues = () => ({
   playCue: jest.fn(),
@@ -167,5 +168,26 @@ describe('useSessionTimer', () => {
       { phase: 2, description: 'Easy Hold 2/2 (01:30)', planned: 90, at: 50 }
     ]);
     expect(hook.result.current.ctx.state.sessionSummary?.contractions).toHaveLength(2);
+  });
+  it('narrates a guided phase in place of the minute marks', () => {
+    const phase: Phase = { type: 'visualization', guide: 'visualization', duration: 900, description: 'Guided Visualization (15:00)' };
+    const narration = phaseNarration(phase);
+    const { audioCues } = setup([phase, { type: 'rest', duration: 60, description: 'Rest' }]);
+    advance(200 * 1000);
+    const spoken = audioCues.playCue.mock.calls.filter((c) => c[0] === 'guidance').map((c) => c[1].line);
+    expect(spoken).toEqual(narration.filter((l) => l.at <= 200).map((l) => l.text));
+    expect(cueTypes(audioCues)).not.toContain('minuteMark');
+  });
+
+  it('keeps the minute marks when narration is switched off', () => {
+    const phase: Phase = { type: 'visualization', guide: 'visualization', duration: 900, description: 'Guided Visualization (15:00)' };
+    const audioCues = { ...makeCues(), isCueEnabled: (t: string) => t !== 'guidance' };
+    const wrapper = ({ children }: { children: React.ReactNode }) => <TimerProvider>{children}</TimerProvider>;
+    const hook = renderHook(() => ({ ctx: useTimerContext(), timer: useSessionTimer({ audioCues }) }), { wrapper });
+    act(() => hook.result.current.ctx.actions.setSessionPhases([phase]));
+    act(() => hook.result.current.timer.startSession(() => {}));
+    advance(130 * 1000);
+    expect(cueTypes(audioCues)).not.toContain('guidance');
+    expect(audioCues.playCue.mock.calls.filter((c) => c[0] === 'minuteMark').map((c) => c[1].minutes)).toEqual([1, 2]);
   });
 });

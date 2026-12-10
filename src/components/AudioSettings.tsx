@@ -1,6 +1,7 @@
 import React from 'react';
 import { Volume2, Play } from 'lucide-react';
 import { AudioPreferences, AudioCueType, AudioSound, AudioCueConfig } from '../types';
+import { GUIDED_SCRIPTS } from '../audio/guidedScripts';
 import useAudioCues, { SOUND_LABELS } from '../hooks/useAudioCues';
 import { useSpeech } from '../hooks/useSpeech';
 import { VOICE_PREVIEW_SENTENCE } from '../audio/voiceLines';
@@ -35,6 +36,10 @@ const CUE_LABELS: Record<AudioCueType, { title: string; description: string }> =
     title: 'Next Phase',
     description: 'Fifteen seconds before each phase, says what comes next: "Two minute hold in fifteen seconds"',
   },
+  guidance: {
+    title: 'Narration',
+    description: 'Talks you through the guided visualisation and the muscle relaxation, in place of the minute marks',
+  },
 };
 
 const SOUND_OPTIONS: AudioSound[] = [
@@ -48,7 +53,7 @@ const SOUND_OPTIONS: AudioSound[] = [
   'none',
 ];
 
-const CUE_TYPES: AudioCueType[] = ['countdown', 'phaseStart', 'phaseEnd', 'sessionComplete', 'minuteMark', 'upNext'];
+const CUE_TYPES: AudioCueType[] = ['countdown', 'phaseStart', 'phaseEnd', 'sessionComplete', 'minuteMark', 'upNext', 'guidance'];
 
 /** Fallback config for cues that may be missing on legacy saved profiles. */
 const DEFAULT_CONFIG: Record<AudioCueType, AudioCueConfig> = {
@@ -58,6 +63,7 @@ const DEFAULT_CONFIG: Record<AudioCueType, AudioCueConfig> = {
   sessionComplete: { enabled: true, sound: 'voice' },
   minuteMark: { enabled: true, sound: 'voice' },
   upNext: { enabled: true, sound: 'voice' },
+  guidance: { enabled: true, sound: 'voice' },
 };
 
 const AudioSettings: React.FC<AudioSettingsProps> = ({ preferences, onSave }) => {
@@ -107,6 +113,7 @@ const AudioSettings: React.FC<AudioSettingsProps> = ({ preferences, onSave }) =>
       phaseDescription: 'diaphragmatic breathing',
       minutes: 1,
       ...(cueType === 'upNext' ? { phaseDescription: 'Easy Hold 5/7 (02:00)', phaseType: 'hold', phaseDuration: 120 } : {}),
+      ...(cueType === 'guidance' ? { line: GUIDED_SCRIPTS.visualization.blocks[0].lines[0] } : {}),
     };
     audioCues.playCue(cueType, sampleContext);
   };
@@ -214,7 +221,7 @@ const AudioSettings: React.FC<AudioSettingsProps> = ({ preferences, onSave }) =>
                       }
                       className="bg-white dark:bg-deep-700 border border-gray-300 dark:border-deep-600 rounded px-3 py-1.5 text-sm text-gray-900 dark:text-white"
                     >
-                      {SOUND_OPTIONS.map((sound) => (
+                      {(cueType === 'guidance' ? (['voice'] as AudioSound[]) : SOUND_OPTIONS).map((sound) => (
                         <option key={sound} value={sound}>
                           {SOUND_LABELS[sound]}
                         </option>

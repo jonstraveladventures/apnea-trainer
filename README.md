@@ -44,7 +44,7 @@ A comprehensive desktop application for freediving and breath-hold training, bui
 
 #### 🧘 **Mental & Technical Training**
 - **Breath Control**: Advanced breathing techniques including diaphragmatic, alternate nostril, and box breathing
-- **Mental + Technique**: Visualization, mindfulness, and progressive relaxation for mental preparation
+- **Mental + Technique**: Visualization, mindfulness, and progressive relaxation for mental preparation. The visualisation (a calm dive, from the surface to the bottom plate and back) and the muscle relaxation are narrated, and the line being spoken is shown on screen
 
 #### 🧘‍♀️ **Recovery & Flexibility**
 - **Recovery & Flexibility**: Stretching and recovery sessions for complete training
@@ -249,7 +249,7 @@ npm run dist-all
 
 ##### Mental + Technique 🧘
 - **Purpose**: Develop mental preparation and visualization skills
-- **Structure**: Visualization, mindfulness, and progressive relaxation
+- **Structure**: Narrated guided visualization of a dive, mindfulness, narrated progressive muscle relaxation, then two holds at 60% of max
 - **Components**:
   - 15 minutes guided visualization
   - 10 minutes mindfulness practice

@@ -26,6 +26,8 @@ export interface Phase {
   duration: number;
   description: string;
   instructions?: string;
+  /** Narrated with this script (src/audio/guidedScripts.ts). */
+  guide?: 'visualization' | 'relaxation';
   // Optional flags set by parsers
   isTidalBreathing?: boolean;
   isMaximalHold?: boolean;
@@ -290,7 +292,9 @@ export type AudioCueType =
   /** Spoken every full minute into a phase ("one minute", "two minutes", ...). */
   | 'minuteMark'
   /** Spoken 15 s before the next phase: "Two minute hold in fifteen seconds." */
-  | 'upNext';
+  | 'upNext'
+  /** Narration through the guided visualisation and muscle relaxation. */
+  | 'guidance';
 export type AudioSound =
   | 'singing-bowl'
   | 'double-chime-up'
@@ -318,6 +322,8 @@ export interface AudioPreferences {
   minuteMark?: AudioCueConfig;
   /** Spoken 15 s before the next phase starts. Optional for backwards-compat. */
   upNext?: AudioCueConfig;
+  /** Narration in guided phases. Optional for backwards-compat. */
+  guidance?: AudioCueConfig;
   /**
    * Name of a SpeechSynthesisVoice to use for any cue whose `sound === 'voice'`.
    * If undefined, the browser's default voice is used.

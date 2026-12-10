@@ -16,6 +16,8 @@ export interface CueContext {
   /** Used by upNext: the coming phase's type and length in seconds (0 = open-ended). */
   phaseType?: string;
   phaseDuration?: number;
+  /** Used by guidance: the narration line to say. */
+  line?: string;
 }
 
 /** "two minute", "one minute fifteen", "forty five second": a length used before a noun. */
@@ -107,6 +109,8 @@ export function cueSentence(cueType: AudioCueType, ctx: CueContext = {}): string
     case 'minuteMark':
       if (typeof ctx.minutes !== 'number' || ctx.minutes < 1) return '';
       return ctx.minutes === 1 ? 'One minute.' : `${capitalise(numberToWords(ctx.minutes))} minutes.`;
+    case 'guidance':
+      return (ctx.line || '').trim();
     default:
       return '';
   }
