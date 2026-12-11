@@ -78,6 +78,41 @@ export function spokenPhaseName(description: string): string {
 
 const capitalise = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
+/** Plain names a phase falls back to when its own name has no recording. */
+export const GENERIC_PHASE_NAMES = ['max hold', 'hold', 'recovery breathing', 'breathing', 'cool down'];
+
+/** The plain name for a spoken phase name, or '' if none fits. */
+export function genericPhaseName(name: string): string {
+  if (/max hold/.test(name)) return 'max hold';
+  if (/hold/.test(name)) return 'hold';
+  if (/recovery|rest/.test(name)) return 'recovery breathing';
+  if (/cool/.test(name)) return 'cool down';
+  if (/breath|tidal/.test(name)) return 'breathing';
+  return '';
+}
+
+/**
+ * The sentences that would do for a cue, best first: the phase's own name,
+ * then without its "three out of six" count, then the plain name ("hold"),
+ * then no name. The player says the first that has a recording, so a custom
+ * session's phases stay in the recorded voice.
+ */
+export function cueSentences(cueType: AudioCueType, ctx: CueContext = {}): string[] {
+  const full = cueSentence(cueType, ctx);
+  if (cueType !== 'phaseStart' && cueType !== 'phaseEnd') return full ? [full] : [];
+  const name = spokenPhaseName((ctx.phaseDescription || '').trim());
+  if (/^stretch confirmation$/i.test((ctx.phaseDescription || '').trim())) return [full];
+  const names = [name.replace(/,\s*[a-z ]+ out of [a-z ]+$/, '').trim(), genericPhaseName(name), ''];
+  const out = [full];
+  for (const n of names) {
+    const s = cueType === 'phaseStart'
+      ? (n ? `Begin ${n}.` : 'Begin.')
+      : (n ? `${capitalise(n)} complete.` : 'Complete.');
+    if (!out.includes(s)) out.push(s);
+  }
+  return out;
+}
+
 export const SESSION_COMPLETE_SENTENCE = 'Session complete. Well done.';
 export const VOICE_PREVIEW_SENTENCE = 'This is your training voice. Begin diaphragmatic breathing.';
 /** Key of the countdown recording: five words placed exactly one second apart. */

@@ -3,6 +3,7 @@ import { parseSessionPhases, GENTLE_HOLD_STEP, GENTLE_MIN_HOLD } from '../utils/
 import {
   cueSentence,
   COUNTDOWN_SENTENCE,
+  GENERIC_PHASE_NAMES,
   MAX_RECORDED_MINUTES,
   SESSION_COMPLETE_SENTENCE,
   VOICE_PREVIEW_SENTENCE
@@ -43,6 +44,11 @@ export function allVoiceSentences(): string[] {
   sentences.add(VOICE_PREVIEW_SENTENCE);
   sentences.add(cueSentence('phaseStart', {}));
   sentences.add(cueSentence('phaseEnd', {}));
+  // Plain fallbacks, so a custom session's phases are said in the recorded voice.
+  for (const name of GENERIC_PHASE_NAMES) {
+    sentences.add(cueSentence('phaseStart', { phaseDescription: name }));
+    sentences.add(cueSentence('phaseEnd', { phaseDescription: name }));
+  }
   sentences.delete(COUNTDOWN_SENTENCE);
   sentences.delete('');
   return Array.from(sentences).sort();

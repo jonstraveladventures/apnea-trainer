@@ -5,7 +5,7 @@
 // visit, not only the parts that were opened while online.
 // VOICE_VERSION is rewritten by scripts/make_voice.py whenever the recordings
 // change, so a browser with older recordings cached fetches the new ones.
-const VOICE_VERSION = '152d743a53';
+const VOICE_VERSION = '213ad2e9f0';
 const CACHE_NAME = `apnea-trainer-v4-${VOICE_VERSION}`;
 
 const SHELL_URLS = [

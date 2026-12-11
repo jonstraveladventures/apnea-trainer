@@ -2,7 +2,7 @@ import { useRef, useCallback, useEffect } from 'react';
 import { AudioCueType, AudioPreferences, AudioSound } from '../types';
 import * as logger from '../utils/logger';
 import { useSpeech } from './useSpeech';
-import { cueSentence, CueContext } from '../audio/voiceLines';
+import { cueSentences, CueContext } from '../audio/voiceLines';
 import voiceManifest from '../audio/voiceManifest.json';
 
 export type { CueContext };
@@ -436,7 +436,9 @@ const useAudioCues = (preferences?: AudioPreferences): UseAudioCuesReturn => {
       }
 
       if (config.sound === 'voice') {
-        speak(cueSentence(cueType, context), volume);
+        // The first sentence that has a recording, else the best one in the browser's voice.
+        const options = cueSentences(cueType, context);
+        speak(options.find((s) => VOICE_FILES[s]) ?? options[0] ?? '', volume);
         return;
       }
 

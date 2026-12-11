@@ -1,4 +1,4 @@
-import { cueSentence, spokenPhaseName, numberToWords, COUNTDOWN_SENTENCE } from '../voiceLines';
+import { cueSentence, cueSentences, spokenPhaseName, numberToWords, COUNTDOWN_SENTENCE } from '../voiceLines';
 import { allVoiceSentences } from '../allVoiceSentences';
 import { UP_NEXT_MIN_PHASE, upNextContext } from '../upNext';
 import voiceManifest from '../voiceManifest.json';
@@ -95,5 +95,32 @@ describe('next-phase announcement', () => {
       .toBe('Max hold in fifteen seconds.');
     expect(cueSentence('upNext', { phaseDescription: 'Cool-down (3 min)', phaseType: 'cooldown', phaseDuration: 180 }))
       .toBe('Three minute cool down in fifteen seconds.');
+  });
+});
+
+describe('custom session phases', () => {
+  const recorded = (voiceManifest as { sentences: Record<string, string> }).sentences;
+  const said = (type: 'phaseStart' | 'phaseEnd', description: string) =>
+    cueSentences(type, { phaseDescription: description }).find((s) => recorded[s]);
+
+  it('falls back from a custom name to a recorded line', () => {
+    expect(cueSentences('phaseStart', { phaseDescription: 'Easy Hold 1/6 (01:30)' })).toEqual([
+      'Begin easy hold, one out of six.', 'Begin easy hold.', 'Begin hold.', 'Begin.',
+    ]);
+  });
+
+  it('says every phase of a typical custom session in the recorded voice', () => {
+    const phases = ['Easy Hold 1/6 (01:30)', 'Recovery Breathing 1/5 (02:00)', 'Cool-down (2 min)',
+      'Tidal Breathing (03:00)', 'My Own Hold', 'Rest Phase', 'Max Hold'];
+    for (const d of phases) {
+      expect(said('phaseStart', d)).toBeDefined();
+      expect(said('phaseEnd', d)).toBeDefined();
+    }
+    expect(said('phaseStart', 'Easy Hold 1/6 (01:30)')).toBe('Begin hold.');
+    expect(said('phaseEnd', 'Recovery Breathing 1/5 (02:00)')).toBe('Recovery breathing complete.');
+  });
+
+  it('keeps a recorded full name when there is one', () => {
+    expect(said('phaseStart', 'Easy Hold 1/7 (01:00)')).toBe('Begin easy hold, one out of seven.');
   });
 });

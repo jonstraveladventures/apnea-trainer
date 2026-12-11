@@ -17,6 +17,23 @@ interface SpeakOptions {
   interrupt?: boolean;
 }
 
+/** Female English system voices, best first, to sit closer to the recorded voice. */
+const FEMALE_VOICES = [
+  'Samantha', 'Serena', 'Karen', 'Moira', 'Tessa', 'Fiona', 'Victoria',
+  'Google UK English Female', 'Google US English',
+  'Microsoft Libby', 'Microsoft Sonia', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira',
+];
+
+/** A female English voice if the system has one; otherwise undefined (the browser's default). */
+export function femaleVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+  const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+  for (const name of FEMALE_VOICES) {
+    const v = english.find((x) => x.name === name || x.name.startsWith(`${name} `));
+    if (v) return v;
+  }
+  return english.find((v) => /female/i.test(v.name));
+}
+
 /**
  * Hook around the Web Speech API's SpeechSynthesis. Picks a voice from the
  * browser's installed voices (no network or API costs). Quality varies by OS:
@@ -50,12 +67,9 @@ export function useSpeech() {
     }
 
     const utterance = new SpeechSynthesisUtterance(text);
-    if (opts.voiceName) {
-      const match = window.speechSynthesis
-        .getVoices()
-        .find((v) => v.name === opts.voiceName);
-      if (match) utterance.voice = match;
-    }
+    const all = window.speechSynthesis.getVoices();
+    const chosen = (opts.voiceName && all.find((v) => v.name === opts.voiceName)) || femaleVoice(all);
+    if (chosen) utterance.voice = chosen;
     utterance.volume = opts.volume ?? 1;
     utterance.rate = opts.rate ?? 0.95;
     utterance.pitch = opts.pitch ?? 1;
