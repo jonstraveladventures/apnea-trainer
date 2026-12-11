@@ -120,6 +120,37 @@ def render(entries, voice, speed, work):
          "--voice", voice, "--speed", str(speed)])
 
 
+def trim_trailing_hiss(src, dest, keep=0.04):
+    """Cut a word `keep` s after its voice ends, with a short fade.
+
+    Kokoro ends "Five." with a hiss after the vowel that reads as "Fives"
+    (Whisper hears "Fives"; trimmed at the voice's end it hears "5").
+    The voice's end is the last 20 ms frame that is loud (over a fifth of
+    the peak) and mostly below 4 kHz.
+    """
+    import wave
+    import numpy as np
+    with wave.open(str(src)) as w:
+        if w.getsampwidth() != 2:
+            sys.exit(f"{src} is not 16-bit audio.")
+        sr = w.getframerate()
+        x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float)
+    win = int(0.02 * sr)
+    freqs = np.fft.rfftfreq(win, 1 / sr)
+    frames = []
+    for i in range(0, len(x) - win, win):
+        f = x[i:i + win]
+        spec = np.abs(np.fft.rfft(f * np.hanning(win)))
+        frames.append((i, np.sqrt((f ** 2).mean()), spec[freqs > 4000].sum() / max(spec.sum(), 1e-9)))
+    peak = max(e for _, e, _ in frames)
+    voiced = [i for i, e, hi in frames if e > 0.2 * peak and hi < 0.2]
+    if not voiced:
+        sys.exit(f"No voiced sound found in {src}.")
+    end = (voiced[-1] + win) / sr + keep
+    run(["ffmpeg", "-hide_banner", "-y", "-i", str(src), "-af",
+         f"atrim=0:{end:.3f},afade=t=out:st={end - keep:.3f}:d={keep}", str(dest)])
+
+
 def build_countdown(voice, work):
     """Five words, each starting on a whole second, in a file exactly 5 s long."""
     words = [{"id": f"count-{i}", "text": w} for i, w in enumerate(COUNTDOWN_WORDS)]
@@ -127,6 +158,9 @@ def build_countdown(voice, work):
     inputs, filters = [], []
     for i, w in enumerate(words):
         wav = work / f"{w['id']}.wav"
+        trimmed = work / f"{w['id']}-trimmed.wav"
+        trim_trailing_hiss(wav, trimmed)
+        wav = trimmed
         if PITCH:
             shifted = work / f"{w['id']}-shifted.wav"
             run(["ffmpeg", "-hide_banner", "-y", "-i", str(wav), "-af", pitch_filter().rstrip(","), str(shifted)])
